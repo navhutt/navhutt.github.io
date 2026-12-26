@@ -1,7 +1,7 @@
 /* Offline support for the app's own files. Google and weather requests are never handled or stored here. */
-const CACHE = 'family-hub-v0.7';
+const CACHE = 'family-hub-v0.8';
 const PAGE = './index.html';
-const FILES = [PAGE, './themes.css?v=2', './weather-themes.css?v=1', './atmosphere.css?v=1', './app.css?v=1', './manifest.webmanifest', './icons/icon-192.png'];
+const FILES = [PAGE, './themes.css?v=2', './weather-themes.css?v=1', './atmosphere.css?v=2', './app.css?v=1', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
