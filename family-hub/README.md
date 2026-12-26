@@ -24,3 +24,21 @@ Google documentation: https://developers.google.com/identity/oauth2/web/guides/u
 
 ## Portfolio engineering notes
 Plain HTML/CSS/JavaScript, no build step, third-party script loaded only on explicit Google connect. Purpose-designed interface, synthetic calendar events, read-only provider integration. No AI API calls or paid app dependencies are required for the demo.
+
+## Visual themes
+
+The theme dropdown supports **Soft daylight**, **Midnight**, **Rocky Mountains**, **Yellowstone**, and **Cozy fire**. Theme preference is saved locally. Choose TV mode for the calendar, or Art view for a scenic photograph with a large clock and date. The art view is an ordinary browser display, not Samsung's native Art Mode. Fullscreen is requested only following a click; TV browser support varies, and a streaming device or HDMI-connected computer is a fallback.
+
+Direct launch examples:
+- https://navhutt.github.io/family-hub/?theme=rockies&view=tv
+- https://navhutt.github.io/family-hub/?theme=yellowstone&view=tv
+- https://navhutt.github.io/family-hub/?theme=fire&view=art
+- https://navhutt.github.io/family-hub/?theme=dark&view=tv
+
+Scenic photographs are locally embedded JPEG previews, with CSS color overlays and cover cropping. No third-party image service is contacted.
+
+- [Lake Haiyaha / Hallett Peak, Rocky Mountain National Park](https://commons.wikimedia.org/wiki/File:Rocky_Mountain_National_Park_lake_reflection.jpg) — National Park Service; public domain.
+- [Grand Prismatic Spring, Yellowstone](https://commons.wikimedia.org/wiki/File:National_Park_(43667620714).jpg) — Ryan Stubblebine / NPS Natural Resources; public domain.
+- [Campfire Flames](https://commons.wikimedia.org/wiki/File:Campfire_Flames.jpg) — Free Nature Stock; [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The fire scene is a still photograph, not a video. The browser does not control a television's hardware brightness, sleep timer or native Art Mode.
