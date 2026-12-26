@@ -40,7 +40,7 @@ setting() { jq -r --arg name "$1" '.[] | select(.name == $name) | .value' <<<"$s
 
 ask plan "Plan: free, or basic (always on, billed hourly)" "free"
 ask members "Family Google addresses that may sign in, separated by commas" "$(setting HUB_MEMBERS)"
-ask email "Email for budget alerts" "$(az account show --query user.name -o tsv)"
+ask emails "Emails for budget alerts, separated by commas" "$(az account show --query user.name -o tsv)"
 ask budget "Monthly budget for alerts" "20"
 
 secret=$(setting HUB_SECRET)
@@ -63,12 +63,12 @@ TEXT
 fi
 
 # Secrets go through a private file, so they do not appear in the shell history or the process list.
-export location app plan members email budget secret client_id client_secret
+export location app plan members emails budget secret client_id client_secret
 jq -n '{
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   contentVersion: "1.0.0.0",
   parameters: ({
-    location: env.location, appName: env.app, plan: env.plan, members: env.members, alertEmail: env.email,
+    location: env.location, appName: env.app, plan: env.plan, members: env.members, alertEmails: (env.emails | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))),
     monthlyBudget: (env.budget | tonumber), hubSecret: env.secret,
     googleClientId: env.client_id, googleClientSecret: env.client_secret
   } | map_values({value: .}))
@@ -85,7 +85,7 @@ echo
 echo "About to set up:"
 echo "  - a web app at https://$app.azurewebsites.net on the $plan plan"
 echo "  - storage for the household record, with 30 days of earlier versions"
-echo "  - budget emails to $email at 50% and 100% of $budget a month"
+echo "  - budget emails to $emails at 50% and 100% of $budget a month"
 echo "  in resource group \"$group\" ($location)"
 read -rp 'Type "yes" to go ahead: ' answer
 [[ $answer == yes ]] || { echo "Stopped. Nothing was changed."; exit 0; }

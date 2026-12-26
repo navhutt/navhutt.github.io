@@ -29,6 +29,15 @@ function Read-Answer([string]$Question, [string]$Default) {
   $answer
 }
 
+function Split-Addresses([string]$List) {
+  $addresses = @($List.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  foreach ($address in $addresses) {
+    if ($address -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') { throw "This does not look like an email address: $address" }
+  }
+  if (-not $addresses) { throw 'At least one email address is needed.' }
+  $addresses
+}
+
 function New-Secret {
   $bytes = New-Object byte[] 48
   $random = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -65,10 +74,9 @@ if ($groupExists) {
 }
 
 if (-not $Members) { $Members = Read-Answer 'Family Google addresses that may sign in, separated by commas' $saved['HUB_MEMBERS'] }
-foreach ($address in $Members.Split(',')) {
-  if ($address.Trim() -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') { throw "This does not look like an email address: $address" }
-}
-if (-not $AlertEmail) { $AlertEmail = Read-Answer 'Email for budget alerts' $account.user.name }
+$Members = @(Split-Addresses $Members) -join ','
+if (-not $AlertEmail) { $AlertEmail = Read-Answer 'Emails for budget alerts, separated by commas' $account.user.name }
+$alertEmails = @(Split-Addresses $AlertEmail)
 
 $hubSecret = if ($saved['HUB_SECRET']) { $saved['HUB_SECRET'] } else { New-Secret }
 $clientId = $saved['GOOGLE_CLIENT_ID']
@@ -90,7 +98,7 @@ Write-Host ''
 Write-Host 'About to set up:'
 Write-Host "  - a web app at https://$App.azurewebsites.net on the $Plan plan"
 Write-Host '  - storage for the household record, with 30 days of earlier versions'
-Write-Host "  - budget emails to $AlertEmail at 50% and 100% of $Budget a month"
+Write-Host "  - budget emails to $($alertEmails -join ', ') at 50% and 100% of $Budget a month"
 Write-Host "  in resource group ""$Group"" ($Location), subscription ""$($account.name)"""
 if ((Read-Host 'Type "yes" to go ahead') -cne 'yes') {
   Write-Host 'Stopped. Nothing was changed.'
@@ -101,7 +109,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) "family-hub-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
   $values = @{
-    location = $Location; appName = $App; plan = $Plan; members = $Members; alertEmail = $AlertEmail
+    location = $Location; appName = $App; plan = $Plan; members = $Members; alertEmails = $alertEmails
     monthlyBudget = $Budget; hubSecret = $hubSecret; googleClientId = $clientId; googleClientSecret = $clientSecret
   }
   if ($budgetStart) { $values.budgetStart = $budgetStart }
