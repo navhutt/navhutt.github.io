@@ -17,7 +17,7 @@ Continue developing useful, original, device-independent family applications for
 - Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
 - Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
 
-## Family Hub — v0.6
+## Family Hub — v0.7
 
 Files:
 - `family-hub/index.html`: single-page, framework-free HTML/CSS/JS app. Weekly calendar overlays and day timeline, sample events, local event creation, chores, groceries, dinner, baby-care timestamp journal, privacy display mask and TV fullscreen mode. Browser localStorage key `jnai-family-hub-v1` stores demo preferences and manually entered records; no real calendar data is committed.
@@ -31,6 +31,8 @@ Implemented: Auto theme uses city-level Open-Meteo forecast data (no GPS); dayli
 Google Calendar: browser OAuth web client ID entered locally, read-only Calendar API, account must have other calendars shared to it. Tokens and actual events are memory-only, and authorization expires/reload requires reconnect. No backend or persistent cross-device synchronization yet.
 
 Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navhutt.github.io/family-hub/?theme=dark&view=art&effects=rain ; https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow .
+
+iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. Set `GOOGLE_CLIENT_ID` in `index.html` once the owner creates one. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
 
 Verification: JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Live browser rendering, actual weather reception on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
 
