@@ -11,6 +11,7 @@ Continue developing useful, original, device-independent family applications for
 - Repository: https://github.com/navhutt/navhutt.github.io , branch main.
 - Public portfolio: https://navhutt.github.io/
 - Family Hub: https://navhutt.github.io/family-hub/
+- Family Hub short address: https://navhutt.github.io/hub (forwards to the address above, which stays the registered Google redirect URI)
 - TV-friendly auto theme: https://navhutt.github.io/family-hub/?theme=auto&view=tv
 - Scenic art view: https://navhutt.github.io/family-hub/?theme=auto&view=art
 - Home Control: https://navhutt.github.io/smart-home/
