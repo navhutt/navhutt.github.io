@@ -3,7 +3,7 @@
    Runs after the main script in family-hub/index.html and replaces a few of its functions:
    save, pages, sync and updateSignIn. The page itself keeps working as a public demo without this file. */
 (() => {
-const STORE='family-hub-live',LISTS=['tasks','shopping','events','logs'],VALUES=['meal','name'],EVERY=15000;
+const STORE='family-hub-live',LISTS=['tasks','shopping','events','logs'],VALUES=['meal','name'],EVERY=15000,PATIENCE=30000;
 const blank=()=>({tasks:[],shopping:[],events:[],logs:[],meal:'',name:''});
 let view=null,outbox=[],shadow,working=false,again=false,offline=false,calendarReady=false,calendarKey='';
 try{const saved=JSON.parse(localStorage.getItem(STORE));view=saved?.view||null;outbox=Array.isArray(saved?.outbox)?saved.outbox:[]}catch{}
@@ -14,9 +14,15 @@ function keep(){try{localStorage.setItem(STORE,JSON.stringify({view,outbox}))}ca
 
 async function request(path,body){
   const options=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
-  const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options});
-  if(response.status===204)return null;
-  const answer=await response.json().catch(()=>({}));
+  /* Without a limit, one lost request would stop this page from syncing until it is reloaded.
+     AbortSignal.timeout is missing from older TV browsers. */
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),PATIENCE);
+  let response,answer;
+  try{
+    response=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:stop.signal,...options});
+    if(response.status===204)return null;
+    answer=await response.json().catch(error=>{if(stop.signal.aborted)throw error;return {}});
+  }finally{clearTimeout(timer)}
   if(response.ok)return answer;
   if(response.status===401)forgetHousehold();
   throw Object.assign(Error(answer.error||'The family server did not answer'),{status:response.status,code:answer.code});
@@ -89,7 +95,7 @@ async function exchange(){
       const answer=batch.length?await send(batch):await request('/api/state?rev='+(view?.rev??''));
       if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest};keep();show()}
       if(offline){offline=false;calendarKey=''}
-      await followCalendar();
+      await followCalendar().catch(calendarFailed);
     }while(again||outbox.length);
   }catch(error){
     if(error.status!==401)goOffline(error);
@@ -108,6 +114,12 @@ async function send(batch){
     if([400,413].includes(error.status)){drop();toast(error.message);show()}
     throw error;
   }
+}
+
+/* The lists are already up to date here, so only the calendar is reported. The next exchange tries it again. */
+function calendarFailed(error){
+  if(error.status===401)throw error;
+  status('Google Calendar did not load','Family lists are still shared');
 }
 
 function goOffline(error){
