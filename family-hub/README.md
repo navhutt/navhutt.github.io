@@ -42,3 +42,7 @@ Scenic photographs are locally embedded JPEG previews, with CSS color overlays a
 - [Campfire Flames](https://commons.wikimedia.org/wiki/File:Campfire_Flames.jpg) — Free Nature Stock; [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The fire scene is a still photograph, not a video. The browser does not control a television's hardware brightness, sleep timer or native Art Mode.
+
+## Scripture display
+
+Version 0.3 includes 14 curated Bible passages from the public-domain [World English Bible Classic](https://www.ebible.org/details.php?id=eng-web). The calendar and Art View show the same quote and verse reference. In Settings, choose daily (default), hourly, or hidden. The rotation uses device-local calendar time and is bundled offline; the selected mode is saved in that browser. No external quote API is used.
