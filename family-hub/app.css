@@ -1,0 +1,9 @@
+/* iPhone app layer: install hint, sign-in button and touch-friendly inputs. */
+.install-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);font-size:14px}
+.install-hint[hidden],#signIn[hidden],#clientSetup[hidden]{display:none}
+#signIn{margin-top:10px}
+#clientSetup summary{cursor:pointer;font-weight:650;font-size:13px}
+#clientSetup label{display:block;margin:10px 0 6px}
+/* iOS zooms the page when a focused field is smaller than 16px. */
+@media(max-width:680px) and (pointer:coarse){input,select{font-size:16px!important}}
+.install-hint button{flex:none}

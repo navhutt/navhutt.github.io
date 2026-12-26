@@ -7,15 +7,15 @@ Open index.html in a browser, or serve the directory using a static HTTP server.
 
 ## Connect your Google calendars
 1. In Google Cloud Console, create a project, enable the Google Calendar API, configure the OAuth consent screen, and create a **Web application** OAuth client ID. If the consent screen is in Testing, add your Google account as a test user.
-2. Add https://navhutt.github.io as an authorized JavaScript origin (for local testing use your actual localhost origin). No client secret is needed or should be used in this browser app.
+2. Add `https://navhutt.github.io` as an authorized JavaScript origin **and** `https://navhutt.github.io/family-hub/` (with the final slash) as an authorized redirect URI. The installed iPhone app needs the redirect URI. For local testing use your actual localhost addresses. No client secret is needed or should be used in this browser app.
 3. In Google Calendar, share each desired family calendar with the selected account with permission to see event details. Do not make calendars public.
-4. Open Family Hub → Settings → paste the OAuth client ID → Connect Google. Grant read-only calendar access, and select the desired calendars. Return to Overview or Calendar.
-5. Live events refresh every five minutes during a valid session; reconnect after page reload or token expiry. The app does not modify Google events.
+4. Either paste the client ID under Settings → One-time setup, or set `GOOGLE_CLIENT_ID` in `index.html` so nobody has to paste it (a client ID is public, not a secret). Then choose **Sign in with Google**, allow read-only calendar access, and select the calendars.
+5. Live events refresh every five minutes while signed in. Sign-in lasts about an hour; after that, or after a reload, choose **Reconnect Google**. The app does not modify Google events.
 
 Google documentation: https://developers.google.com/identity/oauth2/web/guides/use-token-model and https://developers.google.com/workspace/calendar/api/v3/reference/events/list
 
 ## Privacy and current limits
-- No real household data is bundled or committed. Google access tokens and event records remain in page memory and are cleared on disconnect/reload. No private ICS URLs or secrets belong in GitHub.
+- No real household data is bundled or committed. Google access tokens and event records remain in page memory and are cleared on disconnect/reload. No private ICS URLs or secrets belong in GitHub. The signed-in account address is kept in this browser's localStorage to make reconnecting one tap; Disconnect removes it.
 - Local tasks, manually entered events, groceries, meals and baby-care timestamps are stored in this browser using localStorage. They do not synchronize between devices, are not encrypted, and should not include sensitive information. A public GitHub Pages origin does not establish a private app security boundary.
 - The privacy button masks display details and is not authentication. TV mode uses browser fullscreen if supported; a streaming device or HDMI computer is an alternative for TVs lacking a capable browser.
 - One selected Google sign-in overlays calendars shared to it. No Outlook/iCloud integration, unattended token refresh, backend, medical tracking or Google calendar writes are implemented.
@@ -65,3 +65,14 @@ New photograph: [Snow at Sprague Lake, Rocky Mountain National Park](https://com
 Frosted-glass schedule cards, a warm walnut Midnight palette, and lightweight CSS snow and rain animations for both the dashboard and scenic Art View. Outdoor weather is independent of the selected theme and includes current temperature, feels-like temperature and today's high/low. Automatic effects reflect local weather; manually choosing Snowy Rockies also shows decorative snow. Settings allow ongoing automatic effects, snow, rain, or no motion, and hide the weather readout. CSS honors reduced-motion preferences. Weather requests stop when a manual theme, hidden weather, and a non-automatic effect are all selected. The animation is decorative, not a prediction.
 
 Try [Snowfall TV](https://navhutt.github.io/family-hub/?theme=snow&view=tv), [Warm Midnight with rain](https://navhutt.github.io/family-hub/?theme=dark&view=tv&effects=rain), or [Cozy Fire Art View with snow](https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow). JavaScript logic and mock-weather tests passed; live Frame TV rendering and performance remain unverified.
+
+## iPhone app (v0.7)
+
+Family Hub installs from the web, without the App Store: open https://navhutt.github.io/family-hub/ in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen with its own icon and opens offline with the last saved version of the app. Live calendars and weather still need a connection.
+
+- Files: `manifest.webmanifest`, `sw.js` (network first, own files only), `app.css` and `icons/`.
+- When a cached file's `?v=` number changes in `index.html`, change it in `sw.js` too and raise the cache name.
+- Each person signs in on their own phone. Chores, meals, shopping and care entries stay on that phone until a private backend exists.
+- **Skylight:** Family Hub does not connect to Skylight. With Skylight's Two-Way Sync on, events on a synced Google calendar can be read by Family Hub from Google. Chores, lists and meals are not covered.
+- In the installed app and in Samsung and LG TV browsers, sign-in is a full-page redirect that returns a short-lived token in the address. The app checks a one-time `state` value and removes the token from the address before use. Google discourages this direct flow, so a server-side code flow should replace it, which would also remove the hourly reconnect.
+- Tested in desktop Chromium with an iPhone-sized screen and simulated Google responses. **Not yet verified:** a real iPhone, a real TV, a real Google account and a real Skylight.
