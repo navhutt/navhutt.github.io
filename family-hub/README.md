@@ -19,7 +19,7 @@ Google documentation: https://developers.google.com/identity/oauth2/web/guides/u
 - Local tasks, manually entered events, groceries, meals and baby-care timestamps are stored in this browser using localStorage. They do not synchronize between devices, are not encrypted, and should not include sensitive information. A public GitHub Pages origin does not establish a private app security boundary.
 - The privacy button masks display details and is not authentication. TV mode uses browser fullscreen if supported; a streaming device or HDMI computer is an alternative for TVs lacking a capable browser.
 - One selected Google sign-in overlays calendars shared to it. No Outlook/iCloud integration, unattended token refresh, backend, medical tracking or Google calendar writes are implemented.
-- Baby entries are timestamps, not clinical advice or sleep durations.
+- One tap saves the time of a feed or a diaper change. The next feed is shown as 2 to 3 hours after the last one. That is a fixed reminder window, not clinical advice.
 - Next: private authenticated API with least-privilege Graph/SharePoint, multi-device shared state; secure rotating OAuth sessions and TV pairing; calendar and care audit history; meal planning; TV remote controls; automated UI/accessibility tests.
 
 The [private server](../family-hub-server/) adds shared lists, lasting sign-in and TV pairing for one household. The limits above describe the public demo.
