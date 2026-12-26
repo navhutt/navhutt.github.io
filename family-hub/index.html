@@ -146,7 +146,7 @@ async function pages(path,params,token){let items=[],next;do{let v=await api(pat
    full-page redirect instead, because popups are unreliable there. Google discourages that direct flow; a server-side code flow should replace it. */
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,useRedirect=standalone||/Tizen|SMART-TV|Web0S/i.test(navigator.userAgent);
 let gisLoading=null;function loadGis(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(!gisLoading)gisLoading=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=()=>{gisLoading=null;s.remove();reject(Error('Google login unavailable'))};document.head.append(s)});return gisLoading}
-const GOOGLE_CLIENT_ID='', // Public OAuth web client ID (not a secret). Set it so family members never have to paste one.
+const GOOGLE_CLIENT_ID='348558181128-4hvuqf35sfagqg37bfsg6qt5rrvuimdh.apps.googleusercontent.com', // Public OAuth web client ID, not a secret. Never put a client secret in this file.
   GOOGLE_SCOPE='https://www.googleapis.com/auth/calendar.readonly',authKey='jnai-family-hub-auth';
 const validClient=id=>/^[\w.-]+\.apps\.googleusercontent\.com$/.test(id),clientId=()=>GOOGLE_CLIENT_ID||data.clientId||'';
 const appUrl=()=>new URL('./',location.href.split(/[?#]/)[0]).href;
