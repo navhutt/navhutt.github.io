@@ -1,0 +1,26 @@
+# JNAI Family Hub
+
+An original browser-first family dashboard: weekly calendar overlays, TV mode, privacy display, quick baby-care events, chores, shopping and dinner. This is a public synthetic-data demo, not a copy of any existing calendar product.
+
+## Run
+Open index.html in a browser, or serve the directory using a static HTTP server. The portfolio deployment target is https://navhutt.github.io/family-hub/.
+
+## Connect your Google calendars
+1. In Google Cloud Console, create a project, enable the Google Calendar API, configure the OAuth consent screen, and create a **Web application** OAuth client ID. If the consent screen is in Testing, add your Google account as a test user.
+2. Add https://navhutt.github.io as an authorized JavaScript origin (for local testing use your actual localhost origin). No client secret is needed or should be used in this browser app.
+3. In Google Calendar, share each desired family calendar with the selected account with permission to see event details. Do not make calendars public.
+4. Open Family Hub → Settings → paste the OAuth client ID → Connect Google. Grant read-only calendar access, and select the desired calendars. Return to Overview or Calendar.
+5. Live events refresh every five minutes during a valid session; reconnect after page reload or token expiry. The app does not modify Google events.
+
+Google documentation: https://developers.google.com/identity/oauth2/web/guides/use-token-model and https://developers.google.com/workspace/calendar/api/v3/reference/events/list
+
+## Privacy and current limits
+- No real household data is bundled or committed. Google access tokens and event records remain in page memory and are cleared on disconnect/reload. No private ICS URLs or secrets belong in GitHub.
+- Local tasks, manually entered events, groceries, meals and baby-care timestamps are stored in this browser using localStorage. They do not synchronize between devices, are not encrypted, and should not include sensitive information. A public GitHub Pages origin does not establish a private app security boundary.
+- The privacy button masks display details and is not authentication. TV mode uses browser fullscreen if supported; a streaming device or HDMI computer is an alternative for TVs lacking a capable browser.
+- One selected Google sign-in overlays calendars shared to it. No Outlook/iCloud integration, unattended token refresh, backend, medical tracking or Google calendar writes are implemented.
+- Baby entries are timestamps, not clinical advice or sleep durations.
+- Next: private authenticated API with least-privilege Graph/SharePoint, multi-device shared state; secure rotating OAuth sessions and TV pairing; calendar and care audit history; meal planning; TV remote controls; automated UI/accessibility tests.
+
+## Portfolio engineering notes
+Plain HTML/CSS/JavaScript, no build step, third-party script loaded only on explicit Google connect. Purpose-designed interface, synthetic calendar events, read-only provider integration. No AI API calls or paid app dependencies are required for the demo.
