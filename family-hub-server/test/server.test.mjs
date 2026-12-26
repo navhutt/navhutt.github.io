@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { beforeEach, test } from 'node:test';
+import { readConfig } from '../config.mjs';
+import { Client, startHub } from './helpers.mjs';
+
+const ALEX = { email: 'alex@example.com', given_name: 'Alex' };
+const SAM = { email: 'sam@example.com', given_name: 'Sam' };
+const add = (changeId, text, list = 'tasks') => ({ changeId, op: 'add', list, item: { id: `item-${changeId}`, text } });
+
+let hub;
+beforeEach(async () => {
+  hub = await startHub();
+});
+const stopAfter = run => async () => {
+  try {
+    await run();
+  } finally {
+    await hub.stop();
+  }
+};
+async function signedIn(person = ALEX) {
+  const client = new Client(hub);
+  const response = await client.signIn(person);
+  assert.equal(response.status, 302);
+  return client;
+}
+async function pairedTv(member) {
+  const tv = new Client(hub);
+  const { body } = await tv.post('/api/pair/start');
+  assert.equal((await member.post('/api/pair/approve', { code: body.code.toLowerCase() })).status, 200);
+  assert.equal((await tv.post('/api/pair/poll')).body.status, 'approved');
+  return tv;
+}
+
+test('a visitor sees only the sign-in page', stopAfter(async () => {
+  const visitor = new Client(hub);
+  const page = await visitor.fetch('/');
+  assert.equal(page.status, 401);
+  assert.match(await page.text(), /Sign in with Google/);
+  for (const path of ['/api/state', '/api/calendars', '/api/events', '/api/devices']) {
+    assert.equal((await visitor.get(path)).status, 401, path);
+  }
+  for (const path of ['/api/changes', '/api/calendars', '/api/calendars/disconnect', '/api/devices/remove', '/api/pair/approve']) {
+    assert.equal((await visitor.post(path)).status, 401, path);
+  }
+}));
+
+test('only listed, verified Google accounts get in', stopAfter(async () => {
+  const stranger = new Client(hub);
+  assert.equal((await stranger.signIn({ email: 'stranger@example.com', given_name: 'X' })).status, 403);
+  assert.equal((await stranger.get('/api/state')).status, 401);
+
+  hub.fake.email_verified = false;
+  const unverified = new Client(hub);
+  assert.equal((await unverified.signIn(ALEX)).status, 403);
+  assert.equal((await unverified.get('/api/state')).status, 401);
+}));
+
+test('sign-in uses PKCE and rejects an answer from another browser', stopAfter(async () => {
+  const alex = await signedIn();
+  const { asked, verifier } = hub.fake.lastExchange;
+  assert.equal(asked.code_challenge, createHash('sha256').update(verifier).digest('base64url'));
+  assert.equal((await alex.get('/api/state')).body.me.name, 'Alex');
+
+  const start = await new Client(hub).fetch('/auth/google');
+  const callback = (await fetch(start.headers.get('location'), { redirect: 'manual' })).headers.get('location');
+  const other = new Client(hub);
+  assert.equal((await other.fetch(callback)).status, 403);
+  assert.equal((await other.get('/api/state')).status, 401);
+}));
+
+test('removing someone from the list ends their access', stopAfter(async () => {
+  const sam = await signedIn(SAM);
+  assert.equal((await sam.get('/api/state')).status, 200);
+  hub.config.members.delete('sam@example.com');
+  assert.equal((await sam.get('/api/state')).status, 401);
+}));
+
+test('two phones changing lists at once both keep their changes', stopAfter(async () => {
+  const [alex, sam] = [await signedIn(ALEX), await signedIn(SAM)];
+  await Promise.all([
+    ...Array.from({ length: 10 }, (_, i) => alex.post('/api/changes', { changes: [add(`a${i}`, `Alex ${i}`)] })),
+    ...Array.from({ length: 10 }, (_, i) => sam.post('/api/changes', { changes: [add(`s${i}`, `Sam ${i}`)] })),
+  ]);
+  const { body } = await alex.get('/api/state');
+  assert.equal(body.shared.tasks.length, 20);
+  assert.deepEqual(body.people, ['Alex', 'Sam']);
+  assert.equal((await sam.get(`/api/state?rev=${body.rev}`)).status, 204);
+}));
+
+test('resending an applied change does nothing, even after someone removed the item', stopAfter(async () => {
+  const alex = await signedIn();
+  await alex.post('/api/changes', { changes: [add('one', 'Milk', 'shopping')] });
+  await alex.post('/api/changes', { changes: [{ changeId: 'two', op: 'remove', list: 'shopping', id: 'item-one' }] });
+  const { body } = await alex.post('/api/changes', { changes: [add('one', 'Milk', 'shopping')] });
+  assert.deepEqual(body.shared.shopping, []);
+}));
+
+test('one refused change does not block the rest', stopAfter(async () => {
+  const alex = await signedIn();
+  const { status, body } = await alex.post('/api/changes', {
+    changes: [add('bad', 'x'.repeat(101)), add('good', 'Bins'), { changeId: 'worse', op: 'add', list: 'sessions', item: { id: 'x' } }],
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(body.refused.map(item => item.changeId), ['bad', 'worse']);
+  assert.deepEqual(body.shared.tasks.map(item => item.text), ['Bins']);
+}));
+
+test('writes need this site’s origin and JSON', stopAfter(async () => {
+  const alex = await signedIn();
+  const changes = { changes: [add('one', 'Milk')] };
+  assert.equal((await alex.post('/api/changes', changes, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await alex.post('/api/changes', changes, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.deepEqual((await alex.get('/api/state')).body.shared.tasks, []);
+}));
+
+test('a paired TV can tick items off but not add, remove or manage', stopAfter(async () => {
+  const alex = await signedIn();
+  await alex.post('/api/changes', { changes: [add('one', 'Milk')] });
+  const tv = await pairedTv(alex);
+  const { body } = await tv.post('/api/changes', {
+    changes: [
+      { changeId: 't1', op: 'done', list: 'tasks', id: 'item-one', done: true },
+      { changeId: 't2', op: 'remove', list: 'tasks', id: 'item-one' },
+      add('t3', 'From the TV'),
+    ],
+  });
+  assert.equal(body.me.role, 'display');
+  assert.deepEqual(body.shared.tasks.map(({ text, done }) => [text, done]), [['Milk', true]]);
+  assert.equal(body.refused.length, 2);
+  assert.equal((await tv.get('/api/devices')).status, 403);
+  assert.equal((await tv.post('/api/pair/approve', { code: 'BCDFGHJK' })).status, 403);
+  assert.equal((await tv.post('/api/calendars/disconnect')).status, 403);
+}));
+
+test('a pairing code works once, only for the TV that showed it, and only when approved', stopAfter(async () => {
+  const alex = await signedIn();
+  const tv = new Client(hub);
+  const { body } = await tv.post('/api/pair/start');
+  assert.match(body.code, /^[A-Z0-9]{8}$/);
+  assert.equal((await tv.post('/api/pair/poll')).body.status, 'waiting');
+  assert.equal((await alex.post('/api/pair/approve', { code: 'WRONGONE' })).status, 404);
+  assert.equal((await alex.post('/api/pair/approve', { code: body.code })).status, 200);
+  assert.equal((await alex.post('/api/pair/approve', { code: body.code })).status, 404);
+  assert.equal((await new Client(hub).post('/api/pair/poll')).body.status, 'expired');
+  assert.equal((await tv.post('/api/pair/poll')).body.status, 'approved');
+  assert.equal((await tv.get('/api/state')).status, 200);
+}));
+
+test('a member can remove a TV, and guessing codes is limited', stopAfter(async () => {
+  const alex = await signedIn();
+  const tv = await pairedTv(alex);
+  const { body } = await alex.get('/api/devices');
+  const device = body.items.find(item => item.role === 'display');
+  await alex.post('/api/devices/remove', { id: device.id });
+  assert.equal((await tv.get('/api/state')).status, 401);
+
+  const statuses = [];
+  for (let i = 0; i < 11; i += 1) statuses.push((await alex.post('/api/pair/approve', { code: 'BCDFGHJK' })).status);
+  assert.equal(statuses.at(-1), 429);
+}));
+
+test('the calendar stays connected on the server and its permission never reaches a device', stopAfter(async () => {
+  const alex = await signedIn();
+  hub.fake.events['family@group'] = [
+    { id: 'e1', summary: 'Dinner', description: 'private notes', start: { date: '2026-12-27' }, end: { date: '2026-12-28' } },
+    { id: 'e2', summary: 'Secret', visibility: 'private', start: { date: '2026-12-27' }, end: { date: '2026-12-28' } },
+    { id: 'e3', status: 'cancelled' },
+  ];
+  await alex.signIn({ email: 'household@example.com' }, '/auth/google?for=calendar');
+  const { body: state } = await alex.get('/api/state');
+  assert.deepEqual(state.calendar, {
+    email: 'household@example.com',
+    selected: ['alex@example.com', 'family@group'],
+    needsReconnect: false,
+  });
+  assert.equal(state.me.email, 'alex@example.com');
+
+  const tv = await pairedTv(alex);
+  const range = 'from=2026-12-21T00:00:00Z&to=2026-12-28T00:00:00Z';
+  const { body } = await tv.get(`/api/events?calendar=${encodeURIComponent('family@group')}&${range}`);
+  assert.deepEqual(body.items.map(item => item.summary), ['Dinner', 'Busy']);
+  assert.equal(JSON.stringify(body).includes('private notes'), false);
+
+  const saved = await readFile(hub.config.dataFile, 'utf8');
+  assert.equal(saved.includes('refresh-secret'), false);
+  for (const cookie of alex.cookies.values()) assert.equal(saved.includes(cookie), false);
+}));
+
+test('when Google ends the permission, devices are told to reconnect', stopAfter(async () => {
+  const alex = await signedIn();
+  await alex.signIn(ALEX, '/auth/google?for=calendar');
+  hub.fake.revokedGrant = true;
+  const { status, body } = await alex.get('/api/events?calendar=x&from=2026-12-21T00:00:00Z&to=2026-12-28T00:00:00Z');
+  assert.equal(status, 409);
+  assert.equal(body.code, 'calendar_reconnect');
+  assert.equal((await alex.get('/api/state')).body.calendar.needsReconnect, true);
+}));
+
+test('a visitor cannot attach their own calendar', stopAfter(async () => {
+  const visitor = new Client(hub);
+  const response = await visitor.fetch('/auth/google?for=calendar');
+  assert.equal(response.headers.get('location'), '/');
+}));
+
+test('sessions end after their time, and signing out ends one at once', stopAfter(async () => {
+  const alex = await signedIn();
+  await alex.post('/api/sign-out');
+  assert.equal((await alex.get('/api/state')).status, 401);
+
+  const sam = await signedIn(SAM);
+  await hub.household.update(draft => {
+    for (const session of draft.sessions) session.expires = Date.now() - 1;
+  });
+  assert.equal((await sam.get('/api/state')).status, 401);
+}));
+
+test('the app page allows only its own scripts, and files outside the app are not served', stopAfter(async () => {
+  const alex = await signedIn();
+  const page = await alex.fetch('/');
+  const policy = page.headers.get('content-security-policy');
+  assert.match(policy, /script-src 'self' 'sha256-/);
+  assert.doesNotMatch(policy.match(/script-src[^;]*/)[0], /unsafe-inline/);
+  const html = await page.text();
+  assert.match(html, /live\.js/);
+  assert.match(html, /GOOGLE_CLIENT_ID=''/);
+  for (const path of ['/README.md', '/../family-hub-server/app.mjs', '/%2e%2e/family-hub-server/config.mjs', '/.data/household.json']) {
+    assert.equal((await alex.fetch(path)).status, 404, path);
+  }
+}));
+
+test('the server refuses to start with unsafe settings', async () => {
+  await hub.stop();
+  const good = {
+    HUB_ORIGIN: 'https://hub.example.com',
+    HUB_MEMBERS: 'alex@example.com',
+    HUB_SECRET: 's'.repeat(32),
+    GOOGLE_CLIENT_ID: 'id',
+    GOOGLE_CLIENT_SECRET: 'secret',
+    HUB_BLOB_URL: 'https://storage.example/household/household.json',
+    IDENTITY_ENDPOINT: 'http://localhost/token',
+    IDENTITY_HEADER: 'header',
+  };
+  assert.equal(readConfig(good).secure, true);
+  for (const change of [
+    { HUB_ORIGIN: 'http://hub.example.com' },
+    { HUB_ORIGIN: 'https://hub.example.com/path' },
+    { HUB_MEMBERS: '' },
+    { HUB_MEMBERS: '*' },
+    { HUB_SECRET: 'short' },
+    { HUB_BLOB_URL: '' },
+  ]) {
+    assert.throws(() => readConfig({ ...good, ...change }), JSON.stringify(change));
+  }
+});

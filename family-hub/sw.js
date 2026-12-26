@@ -33,6 +33,9 @@ async function respond(request) {
 }
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // On the private household server these carry family data or sign-in answers, so they are never stored.
+  if (/^\/(api|auth)\//.test(url.pathname)) return;
   event.respondWith(respond(event.request));
 });

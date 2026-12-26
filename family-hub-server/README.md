@@ -1,0 +1,69 @@
+# Family Hub private server
+
+Runs [Family Hub](../family-hub/) for one household, at its own private address. The [public demo](https://navhutt.github.io/family-hub/) is unchanged and still uses sample data.
+
+- **Shared lists:** chores, shopping, dinner, care entries and events added in the app reach every signed-in device in about 15 seconds. Changes made offline are sent later.
+- **Family sign-in:** Google sign-in, limited to the addresses you list. Two-step verification is whatever each Google account uses.
+- **TV without a password:** the TV shows a code, and someone signed in on a phone approves it. A TV can show everything and tick items off, but cannot add, remove or manage anything.
+- **Calendar that stays connected:** one person connects Google Calendar once, read-only, and every device sees the chosen calendars.
+
+It has no npm dependencies. Nest devices are not part of it yet.
+
+## Monthly cost
+
+Prices checked 2026-12-26 for West US 3, in US dollars before tax.
+
+| Plan | Server | Storage | Good to know |
+| --- | --- | --- | --- |
+| `free` | $0 | a few cents at most (estimate) | Sleeps when idle, so the first open can be slow. Limited to 60 CPU minutes and 165 MB of downloads a day, with no uptime promise. |
+| `basic` | $0.017 an hour, about $12.41 for 730 hours | a few cents at most (estimate) | Always on. Billed until you delete it or change the plan. |
+
+Start with `free`. To change plans, run the setup script again. Budget emails warn you, but **Azure does not stop spending when a budget is reached**.
+
+## Set it up
+
+You need an Azure subscription that you own and the Google Cloud project that Family Hub already uses. Nothing is created until you type `yes`.
+
+1. **Let the calendar stay connected.** In [Google Cloud, Audience](https://console.cloud.google.com/auth/audience), publish the app to **In production**. In testing mode, Google ends the calendar permission after 7 days. Google will still warn that the app is unverified when you connect the calendar, because it is your own unreviewed app.
+2. **Start the script.** Open [Azure Cloud Shell](https://shell.azure.com), choose Bash, and run:
+
+   ```sh
+   git clone https://github.com/navhutt/navhutt.github.io
+   ./navhutt.github.io/family-hub-server/infra/deploy.sh
+   ```
+
+3. **Create the Google client when the script asks.** It prints the redirect address to use. Paste the client ID and secret into the script only, never into chat or GitHub.
+4. **Open the address it prints**, sign in, and choose **Connect Google Calendar**. Pick the account that can see all the family's calendars.
+5. **On each phone**, open the address in Safari, then **Share** and **Add to Home Screen**. **On the TV**, open the address followed by `/tv`.
+
+To update later, run `git pull` in that folder and start the script again with the same group and app name. Settings and sign-ins are kept. To remove everything, delete the resource group.
+
+If Azure refuses the free plan for your subscription, use `basic`, or try another region.
+
+## What is stored, and where
+
+- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory for two minutes.
+- The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
+- Earlier versions are kept for 30 days as a backup.
+- The calendar permission is encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
+- Each device keeps a copy of the lists so it works offline. Signing out, or being removed under **Settings, Devices**, clears it the next time that device connects.
+
+## Security limits
+
+Sign-in uses the authorization code flow with PKCE. Writes require this site's own origin, sign-in and pairing attempts are limited, and only the app's own scripts can run. Settings, including the Google client secret, live in App Service settings, which Azure encrypts. This has had no independent security review, and it is not meant for medical records.
+
+Run a single instance: pairing codes, limits and cached events are kept in memory.
+
+## Develop
+
+```sh
+npm test
+```
+
+To run it locally, set `HUB_ORIGIN=http://127.0.0.1:8080`, `HUB_MEMBERS`, `HUB_SECRET` (32 or more characters), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then `npm start`. Data goes to `.data/`, which Git ignores.
+
+`public/live.js` replaces a few functions of `family-hub/index.html`, and `files.mjs` adjusts that page as it is served. If the page changes in a way that no longer fits, the server refuses to start and the tests fail.
+
+## Not verified yet
+
+Tests use a pretend Google and a pretend Azure. A real Azure deployment, a real Google account, a real iPhone and a real TV have not been tried.

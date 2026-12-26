@@ -51,11 +51,15 @@ Verification: v0.8 was checked in desktop Chrome at 1920x1080, 3840x2160 and 390
 
 Verification: four Node tests passed, plus local HTTP tests for authentication, same-origin guard and content-type validation. No real thermostat/camera authorization or control; never perform real writes without explicit household approval. Google Device Access requires owner registration, documented one-time $5 fee, OAuth consent, private deployment and compatible devices. Read official docs before further integration. Never put tokens, refresh tokens, client secrets, home credentials or live camera URLs in Git/GitHub Pages/LLM prompts.
 
+## Private Family Hub server — v1.0
+
+`family-hub-server/` serves `family-hub/` privately for one household: shared lists, Google sign-in limited to listed addresses, TV pairing by code, and a server-side read-only calendar connection. `infra/deploy.sh` and `infra/main.bicep` set it up on Azure App Service with blob storage and a budget alert. Run `npm test` there after changing `family-hub/index.html` or `sw.js`, because the server adjusts both files as it serves them. In `index.html`, `data-demo` marks text that only suits the public demo. Not deployed yet; tested only with simulated Google and Azure. See its README.
+
 ## Prioritized next steps
 
 1. User review of v0.8 on the actual Frame TV, including live weather and snow performance (card blur is the main cost). A day with more events than fit still makes the TV page taller than the screen; decide how to shorten it. Snow is nearly invisible in the Soft daylight theme.
-2. Google Calendar authorization setup: select three relevant shared calendars; validate live read-only polling across dates and time zones. Add authenticated private backend for family-specific persisted data and cross-device sync (SharePoint/Graph is the intended future backend; use least privilege and secure service-side credentials, not public endpoints).
-3. For Home Control, obtain owner approval for Google Device Access registration and payment, then deploy private backend through HTTPS; configure secrets using host secret manager. Upgrade household auth to verified identity-provider SSO/MFA and roles before wider remote deployment, then test live thermostat read and camera playback safely.
+2. Google Calendar authorization setup: select three relevant shared calendars; validate live read-only polling across dates and time zones. Deploy the private server above, then verify it with real accounts, phones and the TV.
+3. For Home Control, obtain owner approval for Google Device Access registration and payment, then deploy private backend through HTTPS; configure secrets using host secret manager. Move it behind the private Family Hub server's sign-in and roles instead of Basic authentication, then test live thermostat read and camera playback safely.
 4. Add shared grocery/task/meal/baby-care workflows with permission boundaries, audit metadata, no sensitive medical information on public displays.
 5. Keep portfolio descriptions accurate: distinguish mocked tests, development deployment, and actual device/user verification. Add automated browser tests, security review, accessibility and reduced-motion checks.
 
