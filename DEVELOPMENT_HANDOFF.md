@@ -53,7 +53,7 @@ Verification: four Node tests passed, plus local HTTP tests for authentication, 
 
 ## Private Family Hub server — v1.0
 
-`family-hub-server/` serves `family-hub/` privately for one household: shared lists, Google sign-in limited to listed addresses, TV pairing by code, and a server-side read-only calendar connection. `infra/deploy.sh` and `infra/main.bicep` set it up on Azure App Service with blob storage and a budget alert. Run `npm test` there after changing `family-hub/index.html` or `sw.js`, because the server adjusts both files as it serves them. In `index.html`, `data-demo` marks text that only suits the public demo. Not deployed yet; tested only with simulated Google and Azure. See its README.
+`family-hub-server/` serves `family-hub/` privately for one household: shared lists, Google sign-in limited to listed addresses, TV pairing by code, and a server-side read-only calendar connection. `infra/deploy.sh` and `infra/main.bicep` set it up on Azure App Service with blob storage and a budget alert. Run `npm test` there after changing `family-hub/index.html` or `sw.js`, because the server adjusts both files as it serves them. In `index.html`, `data-demo` marks text that only suits the public demo. Deployed once on Azure's free plan. It also serves `smart-home/index.html` at `/smart-home` for signed-in members, thermostat only, using `smart-home/sdm.mjs`; Nest is tested only with simulated devices. Camera access is deliberately not exposed. See its README and NEST.md.
 
 ## Prioritized next steps
 

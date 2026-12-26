@@ -8,7 +8,9 @@ const ENDPOINTS = {
   token: 'https://oauth2.googleapis.com/token',
   revoke: 'https://oauth2.googleapis.com/revoke',
   calendar: 'https://www.googleapis.com/calendar/v3/',
+  nest: 'https://nestservices.google.com/partnerconnections/',
 };
+const NEST_SCOPE = 'https://www.googleapis.com/auth/sdm.service';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
 /** Google no longer accepts the saved calendar permission, so someone has to connect it again. */
@@ -16,6 +18,22 @@ export class ReconnectError extends HttpError {
   constructor() {
     super(409, 'Google Calendar needs to be connected again.', 'calendar_reconnect');
   }
+}
+
+/** Google answers 403 for several causes that need different fixes, so say which one it was. */
+async function calendarError(response) {
+  const { error } = await response.json().catch(() => ({}));
+  const reasons = [...(error?.errors || []), ...(error?.details || [])].map(item => item?.reason);
+  const is = (...names) => names.some(name => reasons.includes(name));
+  if (is('accessNotConfigured', 'SERVICE_DISABLED')) {
+    return new HttpError(502, 'The Google Calendar API is turned off in the Google Cloud project. Turn it on, wait a few minutes and try again.', 'calendar_api_off');
+  }
+  if (is('insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return new ReconnectError();
+  if (response.status === 429 || is('rateLimitExceeded', 'userRateLimitExceeded', 'quotaExceeded')) {
+    return new HttpError(502, 'Google Calendar is busy. Try again in a few minutes.', 'google_busy');
+  }
+  const reason = reasons.find(name => /^\w{1,60}$/.test(name || ''));
+  return new HttpError(502, `Google Calendar refused the request (${[response.status, reason].filter(Boolean).join(', ')}).`, 'google_error');
 }
 
 export class Google {
@@ -41,6 +59,28 @@ export class Google {
     };
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     return url.href;
+  }
+
+  /** Google's own page for choosing which Nest devices to share. It does not document PKCE, so `state` guards the return. */
+  nestUrl({ state, nestProject }) {
+    const url = new URL(`${nestProject}/auth`, this.endpoints.nest);
+    const params = {
+      client_id: this.clientId,
+      redirect_uri: this.redirectUri,
+      response_type: 'code',
+      scope: NEST_SCOPE,
+      access_type: 'offline',
+      prompt: 'consent',
+      state,
+    };
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return url.href;
+  }
+
+  /** Returns the lasting Nest permission, or an empty string if it was not granted. */
+  async finishNest(code) {
+    const answer = await this.tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: this.redirectUri });
+    return String(answer.scope || '').split(' ').includes(NEST_SCOPE) ? answer.refresh_token || '' : '';
   }
 
   async tokenRequest(params) {
@@ -124,7 +164,7 @@ export class Google {
         this.access = null;
         response = await this.calendarRequest(refreshToken, url);
       }
-      if (!response.ok) throw new HttpError(502, `Google Calendar did not answer (${response.status}).`, 'google_error');
+      if (!response.ok) throw await calendarError(response);
       const page = await response.json();
       items.push(...(page.items || []));
       pageToken = page.nextPageToken || '';

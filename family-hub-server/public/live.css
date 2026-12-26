@@ -5,6 +5,7 @@
 #devicesCard h3{margin:20px 0 8px}
 #pairCode{text-transform:uppercase;letter-spacing:.12em}
 #signOut{margin-top:20px}
+#homeCard [hidden]{display:none}
 /* A paired TV can tick things off, but not add, remove or rename. The server enforces the same rule. */
-.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName){display:none!important}
+.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName,#homeCard,.smart-home-link){display:none!important}
 .hub-display #familyName,.hub-display [data-cal]{pointer-events:none;opacity:.6}

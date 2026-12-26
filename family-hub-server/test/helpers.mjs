@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { adapter } from '../../smart-home/sdm.mjs';
 import { createApp } from '../app.mjs';
 import { readConfig } from '../config.mjs';
 import { CALENDAR_SCOPE, Google } from '../google.mjs';
@@ -23,6 +24,21 @@ export class FakeGoogle {
     this.revokedGrant = false;
     this.codes = new Map();
     this.requests = [];
+    this.nestTokens = [];
+    this.commands = [];
+    const trait = name => `sdm.devices.traits.${name}`;
+    this.doorbell = { name: 'enterprises/p/devices/d1', type: 'sdm.devices.types.DOORBELL', traits: {} };
+    this.thermostat = {
+      name: 'enterprises/p/devices/t1',
+      type: 'sdm.devices.types.THERMOSTAT',
+      traits: {
+        [trait('Info')]: { customName: 'Hallway' },
+        [trait('Connectivity')]: { status: 'ONLINE' },
+        [trait('Temperature')]: { ambientTemperatureCelsius: 20 },
+        [trait('ThermostatMode')]: { mode: 'HEAT', availableModes: ['HEAT', 'COOL', 'HEATCOOL', 'OFF'] },
+        [trait('ThermostatTemperatureSetpoint')]: { heatCelsius: 20 },
+      },
+    };
   }
 
   async start() {
@@ -33,6 +49,7 @@ export class FakeGoogle {
       token: `${this.origin}/token`,
       revoke: `${this.origin}/revoke`,
       calendar: `${this.origin}/calendar/v3/`,
+      nest: `${this.origin}/partnerconnections/`,
     };
   }
 
@@ -46,7 +63,7 @@ export class FakeGoogle {
       response.end(JSON.stringify(value));
     };
 
-    if (url.pathname === '/authorize') {
+    if (url.pathname === '/authorize' || url.pathname.startsWith('/partnerconnections/')) {
       const query = Object.fromEntries(url.searchParams);
       const code = `code-${this.codes.size}`;
       this.codes.set(code, query);
@@ -64,6 +81,7 @@ export class FakeGoogle {
       const asked = this.codes.get(form.get('code'));
       this.codes.delete(form.get('code'));
       if (!asked) return json(400, { error: 'invalid_grant' });
+      if (asked.scope.endsWith('/sdm.service')) return json(200, { scope: asked.scope, refresh_token: 'nest-secret' });
       const claims = {
         iss: 'https://accounts.google.com',
         aud: asked.client_id,
@@ -81,10 +99,29 @@ export class FakeGoogle {
       });
     }
     if (url.pathname.startsWith('/calendar/') && this.revokedGrant) return json(401, {});
+    if (url.pathname.startsWith('/calendar/') && this.refusal) return json(403, { error: { code: 403, ...this.refusal } });
     if (url.pathname === '/calendar/v3/users/me/calendarList') return json(200, { items: this.calendars });
     const events = url.pathname.match(/^\/calendar\/v3\/calendars\/(.+)\/events$/);
     if (events) return json(200, { items: this.events[decodeURIComponent(events[1])] || [] });
     return json(200, {});
+  }
+
+  /** Stands in for Google's Smart Device Management service. */
+  async devices(url, options) {
+    if (url.includes('oauth2.googleapis.com')) {
+      this.nestTokens.push(options.body.get('refresh_token'));
+      return this.revokedGrant ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'nest' });
+    }
+    if (url.endsWith('/devices')) return Response.json({ devices: [this.thermostat, this.doorbell] });
+    if (url.endsWith(':executeCommand')) {
+      const { command, params } = JSON.parse(options.body);
+      this.commands.push(command.split('.').slice(-2).join('.'));
+      const set = this.thermostat.traits['sdm.devices.traits.ThermostatTemperatureSetpoint'];
+      if (params.mode) this.thermostat.traits['sdm.devices.traits.ThermostatMode'].mode = params.mode;
+      else Object.assign(set, params);
+      return Response.json({});
+    }
+    return Response.json(this.thermostat);
   }
 }
 
@@ -106,7 +143,8 @@ export async function startHub({ members = 'alex@example.com, sam@example.com', 
   });
   const household = new Household(new FileBackend(config.dataFile));
   const google = new Google({ ...config.google, redirectUri: `${origin}/auth/callback`, endpoints: fake.endpoints });
-  const handler = await createApp({ config, household, google, now });
+  const createAdapter = settings => adapter(settings, (url, options) => fake.devices(url, options));
+  const handler = await createApp({ config, household, google, now, createAdapter });
 
   return {
     origin,

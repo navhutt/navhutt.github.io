@@ -3,7 +3,8 @@ import { randomInt } from 'node:crypto';
 import { HttpError } from './errors.mjs';
 import { loadFiles } from './files.mjs';
 import { ReconnectError } from './google.mjs';
-import { signInPage, tvPage } from './pages.mjs';
+import { Nest, readProjectId } from './nest.mjs';
+import { connectErrorPage, signInPage, tvPage } from './pages.mjs';
 import { fingerprint, randomToken } from './secrets.mjs';
 import { applyChanges, sharedView } from './state.mjs';
 
@@ -67,8 +68,9 @@ function deviceName(userAgent = '') {
   return names.find(([mark]) => userAgent.includes(mark))?.[1] || 'Browser';
 }
 
-export async function createApp({ config, household, google, now = Date.now, log = console }) {
-  const { files, page, pageScripts } = await loadFiles(config.appDir);
+export async function createApp({ config, household, google, now = Date.now, log = console, createAdapter }) {
+  const { files, page, homePage } = await loadFiles(config.appDir);
+  const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
   const limiter = new RateLimiter(now);
   const pairings = new Map();
   const eventCache = new Map();
@@ -170,6 +172,7 @@ export async function createApp({ config, household, google, now = Date.now, log
         selected: value.calendar.selected,
         needsReconnect: value.calendar.needsReconnect === true,
       },
+      nest: Boolean(value.nest),
     };
   }
 
@@ -213,9 +216,31 @@ export async function createApp({ config, household, google, now = Date.now, log
   async function startSignIn(request, response, session, url) {
     limiter.check(`auth:${visitor(request)}`, 30);
     const calendar = url.searchParams.get('for') === 'calendar';
-    if (calendar && session?.role !== 'member') return redirect(response, '/');
-    const attempt = { state: randomToken(), nonce: randomToken(), verifier: randomToken(), calendar, until: now() + 15 * MINUTE };
-    return redirect(response, google.signInUrl(attempt), [cookie('oauth', config.sealer.seal('oauth', attempt), 900)]);
+    const nestProject = url.searchParams.get('for') === 'nest' ? readProjectId(url.searchParams.get('project')) : '';
+    if ((calendar || nestProject) && session?.role !== 'member') return redirect(response, '/');
+    const attempt = {
+      state: randomToken(),
+      nonce: randomToken(),
+      verifier: randomToken(),
+      calendar,
+      nestProject,
+      until: now() + 15 * MINUTE,
+    };
+    return redirect(response, nestProject ? google.nestUrl(attempt) : google.signInUrl(attempt), [cookie('oauth', config.sealer.seal('oauth', attempt), 900)]);
+  }
+
+  async function finishNest(response, session, project, code, clear) {
+    const headers = { 'Set-Cookie': clear };
+    if (session?.role !== 'member') return sendHtml(response, 403, signInPage('Sign in first, then connect Nest.'), headers);
+    try {
+      const refreshToken = code && (await google.finishNest(code));
+      if (!refreshToken) throw new HttpError(403, 'Google did not give access to your Nest devices.');
+      await nest.connect(project, refreshToken);
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+      return sendHtml(response, 502, connectErrorPage('Nest', `/auth/google?for=nest&project=${project}`, error.message), headers);
+    }
+    return redirect(response, '/smart-home', [clear]);
   }
 
   async function finishSignIn(request, response, session, url) {
@@ -227,6 +252,7 @@ export async function createApp({ config, household, google, now = Date.now, log
       return refuse('That sign-in took too long or was started somewhere else. Please try again.');
     }
     const code = url.searchParams.get('code');
+    if (attempt.nestProject) return finishNest(response, session, attempt.nestProject, code, clear);
     if (!code) return attempt.calendar ? redirect(response, '/?calendar=refused', [clear]) : refuse('Google sign-in was cancelled.');
 
     let result;
@@ -235,8 +261,10 @@ export async function createApp({ config, household, google, now = Date.now, log
       result = await google.finishSignIn({ code, verifier: attempt.verifier, nonce: attempt.nonce });
       if (attempt.calendar && result.hasCalendar && result.refreshToken) calendars = await google.calendars(result.refreshToken);
     } catch (error) {
-      if (error instanceof HttpError) return refuse(error.message);
-      throw error;
+      if (!(error instanceof HttpError)) throw error;
+      return attempt.calendar && session
+        ? sendHtml(response, 502, connectErrorPage('Calendar', '/auth/google?for=calendar', error.message), { 'Set-Cookie': clear })
+        : refuse(error.message);
     }
 
     if (attempt.calendar) {
@@ -315,6 +343,10 @@ export async function createApp({ config, household, google, now = Date.now, log
       const query = name => url.searchParams.get(name) || '';
       return { items: await calendarEvents(query('calendar'), query('from'), query('to')) };
     },
+    async '/api/home/devices'(session) {
+      memberOnly(session);
+      return { devices: await nest.thermostats() };
+    },
     async '/api/devices'(session) {
       memberOnly(session);
       const { sessions } = await household.read();
@@ -363,6 +395,16 @@ export async function createApp({ config, household, google, now = Date.now, log
       if (refreshToken) await google.revoke(refreshToken).catch(() => log.error('Google did not confirm the calendar was disconnected'));
       return { ok: true };
     },
+    async '/api/home/thermostat'(session, input) {
+      memberOnly(session);
+      limiter.check(`thermostat:${session.hash}`, 20);
+      return nest.setThermostat(input);
+    },
+    async '/api/home/disconnect'(session) {
+      memberOnly(session);
+      await nest.disconnect();
+      return { ok: true };
+    },
     async '/api/devices/remove'(session, input) {
       memberOnly(session);
       await household.update(draft => {
@@ -404,7 +446,11 @@ export async function createApp({ config, household, google, now = Date.now, log
     if (path === '/' || path === '/index.html') {
       // Answering with 401 instead of a redirect keeps the app's offline copy from being replaced by this page.
       if (!session) return sendHtml(response, 401, signInPage());
-      return sendFile(request, response, page, { 'Content-Security-Policy': policy(pageScripts) });
+      return sendFile(request, response, page, { 'Content-Security-Policy': policy(page.scripts) });
+    }
+    if (path === '/smart-home') {
+      if (session?.role !== 'member') return redirect(response, '/');
+      return sendFile(request, response, homePage, { 'Content-Security-Policy': policy(homePage.scripts) });
     }
     if (path === '/tv') return session ? redirect(response, '/?view=tv&theme=auto') : sendHtml(response, 200, tvPage(config.origin));
     if (path === '/auth/google') return startSignIn(request, response, session, url);

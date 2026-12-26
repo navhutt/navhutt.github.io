@@ -94,7 +94,7 @@ az group create --name "$group" --location "$location" --output none
 az deployment group create --resource-group "$group" --name family-hub \
   --template-file family-hub-server/infra/main.bicep --parameters "@$work/parameters.json" --output none
 
-zip -qr "$work/app.zip" family-hub family-hub-server -x '*/.data/*' '*/test/*' '*/infra/*'
+zip -qr "$work/app.zip" family-hub family-hub-server smart-home -x '*/.data/*' '*/test/*' '*/infra/*'
 az webapp deploy --resource-group "$group" --name "$app" --type zip --src-path "$work/app.zip" --output none
 
 echo "Waiting for the server to start…"

@@ -1,0 +1,4 @@
+/* Loaded only by the private household server, which offers the thermostat but no cameras. */
+[aria-label="Camera"],.help{display:none}
+.grid{grid-template-columns:minmax(0,1fr)}
+.wrap{max-width:760px}
