@@ -1,0 +1,12 @@
+{
+  "name": "family-hub-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private household server for JNAI Family Hub: shared lists, family sign-in and TV pairing.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node main.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

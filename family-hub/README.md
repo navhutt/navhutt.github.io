@@ -22,6 +22,8 @@ Google documentation: https://developers.google.com/identity/oauth2/web/guides/u
 - Baby entries are timestamps, not clinical advice or sleep durations.
 - Next: private authenticated API with least-privilege Graph/SharePoint, multi-device shared state; secure rotating OAuth sessions and TV pairing; calendar and care audit history; meal planning; TV remote controls; automated UI/accessibility tests.
 
+The [private server](../family-hub-server/) adds shared lists, lasting sign-in and TV pairing for one household. The limits above describe the public demo.
+
 ## Portfolio engineering notes
 Plain HTML/CSS/JavaScript, no build step, third-party script loaded only on explicit Google connect. Purpose-designed interface, synthetic calendar events, read-only provider integration. No AI API calls or paid app dependencies are required for the demo.
 
