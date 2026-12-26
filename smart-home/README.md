@@ -6,6 +6,7 @@ Original browser-first companion app for Family Hub. The [public portfolio demo]
 
 - Google Nest thermostat discovery, ambient temperature, humidity, HVAC and current mode through the official Google Smart Device Management (SDM) API.
 - Confirmation-gated HEAT, COOL and HEATCOOL changes; 55–85°F app bounds, 3°F heat/cool separation, Eco and OFF restrictions. SDM requests convert Fahrenheit to Celsius. Mode and setpoint commands are separate; a failed second command may leave the mode changed, so check actual device state before retrying.
+- A dial that shows the set temperature large and the room's temperature small, with moving lava while heating and drifting ice while cooling. It is drawn with WebGL, pauses when the page is hidden, stays still for people who prefer reduced motion, and falls back to plain colors. Live readings refresh every 30 seconds, but never replace a change you have not applied.
 - Compatible camera/doorbell receive-only WebRTC start/stop. Streams begin only after an explicit action, begin muted, are not recorded and have a time limit. No RTSP path or two-way talk.
 - Household Basic authentication on the private service, same-origin POST protection, simple per-user command throttling, failed-auth throttling, per-device thermostat serialization, per-user opaque camera session IDs. Google secrets/refresh tokens stay on the server. No public CORS access or public camera embeds.
 - A public Google Home web link works independently of the connector. The public app never requests a real device or credential.
