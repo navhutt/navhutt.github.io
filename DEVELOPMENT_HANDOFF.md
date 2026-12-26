@@ -32,7 +32,7 @@ Google Calendar: browser OAuth web client ID entered locally, read-only Calendar
 
 Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navhutt.github.io/family-hub/?theme=dark&view=art&effects=rain ; https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow .
 
-iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. Set `GOOGLE_CLIENT_ID` in `index.html` once the owner creates one. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
+iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. The owner's public client ID is set as `GOOGLE_CLIENT_ID` in `index.html`. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
 
 Date and layout (v0.8): the calendar moves to the new day at midnight, TV view is sized with `--u` in `atmosphere.css` so 1080p and 4K match, and the phone week opens on the chosen day. When a stylesheet's `?v=` number changes in `index.html`, change it in `sw.js` too and raise the cache name there.
 
