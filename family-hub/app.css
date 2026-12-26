@@ -7,3 +7,25 @@
 /* iOS zooms the page when a focused field is smaller than 16px. */
 @media(max-width:680px) and (pointer:coarse){input,select{font-size:16px!important}}
 .install-hint button{flex:none}
+/* Baby log: two big buttons, the last time of each, and when the next feed is due. */
+#babyCard .minihead .smallbtn{margin-left:auto}
+.baby-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.baby-stats div{background:var(--panel,#f4f2ec);padding:10px 12px;border-radius:12px}
+.baby-stats b{display:block;font-size:23px;line-height:1.2;letter-spacing:-.5px}
+.baby-stats small{color:var(--muted);font-size:12px}
+.baby-stats p{grid-column:1/-1;padding:9px 12px;border-radius:12px;background:var(--mint);font-weight:650}
+.baby-stats p.due{background:#ffe2b8;color:#633b06}
+.baby-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tv .baby-buttons{display:none}
+.baby-buttons button{min-height:60px;font-size:18px}
+.tv .baby-stats b{font-size:calc(24*var(--u))}
+.tv .baby-stats small,.tv .baby-stats p{font-size:calc(15*var(--u))}
+.tv .baby-stats div,.tv .baby-stats p{padding:calc(8*var(--u)) calc(12*var(--u))}
+/* On a phone the baby card sits right under the menu, so logging a feed takes one tap and no scrolling. */
+@media(max-width:680px){
+  body:not(.calendar-only,.tv) .shell:not([hidden]){display:flex;flex-direction:column}
+  body:not(.calendar-only,.tv) :is(#calendarScreen:not([hidden]),.tiles){display:contents}
+  body:not(.calendar-only,.tv) .tile{margin-top:16px}
+  .install-hint,.top{order:-2}
+  body:not(.calendar-only,.tv) #babyCard{order:-1;margin:0 0 16px}
+}
