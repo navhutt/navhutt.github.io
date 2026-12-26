@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy · Family Hub</title>
+<meta name="description" content="What information Family Hub uses, where it is kept and how to remove it.">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f4f3ee;--ink:#202d2c;--muted:#5c6763;--green:#315c4c}
+@media(prefers-color-scheme:dark){:root{--bg:#171d1b;--ink:#f1f0ea;--muted:#b3bdb8;--green:#8fc7ab}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:42em;margin:0 auto;padding:40px 22px 64px}
+h1{margin:0 0 4px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
+h2{margin:36px 0 8px;font-size:21px}
+.muted{color:var(--muted)}
+li{margin:6px 0}
+a{color:var(--green)}
+</style>
+</head>
+<body><main>
+<h1>Family Hub privacy policy</h1>
+<p class="muted">Last updated December 26, 2026</p>
+<p>Family Hub is a personal family dashboard made by JNAI. It comes in two forms, and they handle information differently:</p>
+<ul>
+<li><b>The public app</b> at navhutt.github.io/family-hub, which anyone can open. It starts with sample data.</li>
+<li><b>A private household server</b>, which runs the same app at its own address for one household. Only the Google accounts that household lists can sign in.</li>
+</ul>
+<p>Neither form has ads, analytics or tracking. JNAI does not sell your information.</p>
+
+<h2>What we read from Google</h2>
+<p>If you connect Google Calendar, Family Hub asks for read-only access. It uses that access to show your list of calendars, and the events in the calendars you choose. It cannot add, change or delete anything in your calendar.</p>
+<ul>
+<li><b>Public app:</b> your browser talks to Google directly. The access token and your events stay in the page’s memory and are gone when you close or reload it. Your main calendar’s address, usually your email address, is saved in your browser to make signing in again quicker.</li>
+<li><b>Private server:</b> signing in gives the server your name and email address, so it can check them against the household’s list and show who is signed in. If someone connects a calendar, the server keeps the calendar permission in encrypted form, with that account’s email address and the chosen calendars. Events are held only in the server’s memory and are not saved to storage. Everyone signed in to that household, including its paired TVs, can see the chosen calendars.</li>
+</ul>
+<p>Family Hub’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google information is used only to show the app to you and your household. It is not used for advertising or to train AI models.</p>
+
+<h2>What you add yourself</h2>
+<p>This covers chores, shopping, dinner, care entries, and events you add in the app.</p>
+<ul>
+<li><b>Public app:</b> saved only in your browser. JNAI does not receive it.</li>
+<li><b>Private server:</b> stored in the household’s own Microsoft Azure account and shared with everyone signed in to that household. The server records the name of the person who added an entry. Each signed-in device also keeps a copy, so it works offline.</li>
+</ul>
+<p>Please do not enter sensitive medical information.</p>
+
+<h2>Other services involved</h2>
+<ul>
+<li><b>Open-Meteo</b> provides the weather. Your browser sends it the approximate location of the city you chose, or the name you search for. The app does not use GPS.</li>
+<li><b>GitHub Pages</b> hosts the public app, and <b>Microsoft Azure</b> hosts private servers. Like any web host, they receive technical details such as your IP address.</li>
+</ul>
+
+<h2>How long it is kept, and how to remove it</h2>
+<ul>
+<li><b>Calendar access:</b> choose Disconnect in Settings, or remove Family Hub at any time in your <a href="https://myaccount.google.com/connections">Google Account</a>. On a private server, disconnecting deletes the current calendar permission.</li>
+<li><b>Public app:</b> clear this site’s data in your browser.</li>
+<li><b>Private server:</b> remove entries in the app, or sign out to clear that device. Earlier versions of the household’s record, including deleted entries, are kept for about 30 days as a backup and may take up to 30 more days to be erased. The household’s owner can delete everything by deleting the server.</li>
+</ul>
+
+<h2>Changes and questions</h2>
+<p>If this page changes, the date at the top changes too. For questions, <a href="https://github.com/navhutt/navhutt.github.io/issues">open an issue on GitHub</a>. Issues are public, so please leave out personal details.</p>
+<p class="muted"><a href="./">Family Hub</a> · <a href="./terms.html">Terms</a></p>
+</main></body>
+</html>

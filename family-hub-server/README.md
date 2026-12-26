@@ -49,7 +49,7 @@ If Azure refuses the free plan for your subscription, use `basic`, or try anothe
 
 ## What is stored, and where
 
-- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory for two minutes.
+- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory, never saved.
 - The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
 - Earlier versions are kept for 30 days as a backup.
 - The calendar permission is encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
