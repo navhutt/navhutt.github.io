@@ -32,6 +32,13 @@ You need an Azure subscription that you own and the Google Cloud project that Fa
    ./navhutt.github.io/family-hub-server/infra/deploy.sh
    ```
 
+   On Windows, with the Azure CLI and Git installed, you can run this in PowerShell from the cloned folder instead:
+
+   ```powershell
+   az login
+   powershell -ExecutionPolicy Bypass -File family-hub-server\infra\deploy.ps1 -Subscription "<name>"
+   ```
+
 3. **Create the Google client when the script asks.** It prints the redirect address to use. Paste the client ID and secret into the script only, never into chat or GitHub.
 4. **Open the address it prints**, sign in, and choose **Connect Google Calendar**. Pick the account that can see all the family's calendars.
 5. **On each phone**, open the address in Safari, then **Share** and **Add to Home Screen**. **On the TV**, open the address followed by `/tv`.
@@ -42,7 +49,7 @@ If Azure refuses the free plan for your subscription, use `basic`, or try anothe
 
 ## What is stored, and where
 
-- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory for two minutes.
+- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory, never saved.
 - The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
 - Earlier versions are kept for 30 days as a backup.
 - The calendar permission is encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.

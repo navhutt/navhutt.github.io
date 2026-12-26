@@ -26,8 +26,9 @@ param googleClientSecret string
 @minLength(32)
 param hubSecret string
 
-@description('Receives the budget emails.')
-param alertEmail string
+@description('Addresses that receive the budget emails.')
+@minLength(1)
+param alertEmails string[]
 
 @description('Monthly budget for this resource group, in the currency of the subscription. It sends emails and does not stop spending.')
 @minValue(1)
@@ -166,21 +167,21 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
         operator: 'GreaterThanOrEqualTo'
         threshold: 50
         thresholdType: 'Actual'
-        contactEmails: [alertEmail]
+        contactEmails: alertEmails
       }
       allSpent: {
         enabled: true
         operator: 'GreaterThanOrEqualTo'
         threshold: 100
         thresholdType: 'Actual'
-        contactEmails: [alertEmail]
+        contactEmails: alertEmails
       }
       likelyOver: {
         enabled: true
         operator: 'GreaterThan'
         threshold: 100
         thresholdType: 'Forecasted'
-        contactEmails: [alertEmail]
+        contactEmails: alertEmails
       }
     }
   }
