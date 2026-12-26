@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import { HttpError } from './errors.mjs';
 import { loadFiles } from './files.mjs';
 import { ReconnectError } from './google.mjs';
-import { signInPage, tvPage } from './pages.mjs';
+import { calendarErrorPage, signInPage, tvPage } from './pages.mjs';
 import { fingerprint, randomToken } from './secrets.mjs';
 import { applyChanges, sharedView } from './state.mjs';
 
@@ -235,8 +235,10 @@ export async function createApp({ config, household, google, now = Date.now, log
       result = await google.finishSignIn({ code, verifier: attempt.verifier, nonce: attempt.nonce });
       if (attempt.calendar && result.hasCalendar && result.refreshToken) calendars = await google.calendars(result.refreshToken);
     } catch (error) {
-      if (error instanceof HttpError) return refuse(error.message);
-      throw error;
+      if (!(error instanceof HttpError)) throw error;
+      return attempt.calendar && session
+        ? sendHtml(response, 502, calendarErrorPage(error.message), { 'Set-Cookie': clear })
+        : refuse(error.message);
     }
 
     if (attempt.calendar) {

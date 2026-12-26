@@ -18,6 +18,22 @@ export class ReconnectError extends HttpError {
   }
 }
 
+/** Google answers 403 for several causes that need different fixes, so say which one it was. */
+async function calendarError(response) {
+  const { error } = await response.json().catch(() => ({}));
+  const reasons = [...(error?.errors || []), ...(error?.details || [])].map(item => item?.reason);
+  const is = (...names) => names.some(name => reasons.includes(name));
+  if (is('accessNotConfigured', 'SERVICE_DISABLED')) {
+    return new HttpError(502, 'The Google Calendar API is turned off in the Google Cloud project. Turn it on, wait a few minutes and try again.', 'calendar_api_off');
+  }
+  if (is('insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return new ReconnectError();
+  if (response.status === 429 || is('rateLimitExceeded', 'userRateLimitExceeded', 'quotaExceeded')) {
+    return new HttpError(502, 'Google Calendar is busy. Try again in a few minutes.', 'google_busy');
+  }
+  const reason = reasons.find(name => /^\w{1,60}$/.test(name || ''));
+  return new HttpError(502, `Google Calendar refused the request (${[response.status, reason].filter(Boolean).join(', ')}).`, 'google_error');
+}
+
 export class Google {
   constructor({ clientId, clientSecret, redirectUri, endpoints = ENDPOINTS, request = fetch, now = Date.now }) {
     Object.assign(this, { clientId, clientSecret, redirectUri, endpoints, request, now });
@@ -124,7 +140,7 @@ export class Google {
         this.access = null;
         response = await this.calendarRequest(refreshToken, url);
       }
-      if (!response.ok) throw new HttpError(502, `Google Calendar did not answer (${response.status}).`, 'google_error');
+      if (!response.ok) throw await calendarError(response);
       const page = await response.json();
       items.push(...(page.items || []));
       pageToken = page.nextPageToken || '';

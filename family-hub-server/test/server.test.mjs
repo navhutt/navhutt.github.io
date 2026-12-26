@@ -202,6 +202,24 @@ test('when Google ends the permission, devices are told to reconnect', stopAfter
   assert.equal((await alex.get('/api/state')).body.calendar.needsReconnect, true);
 }));
 
+test('a refused calendar says why, and keeps the person signed in', stopAfter(async () => {
+  const alex = await signedIn();
+  const connect = async refusal => {
+    hub.fake.refusal = refusal;
+    const response = await alex.signIn(ALEX, '/auth/google?for=calendar');
+    assert.equal(response.status, 502);
+    return response.text();
+  };
+  assert.match(await connect({ errors: [{ reason: 'accessNotConfigured' }] }), /Calendar API is turned off/);
+  assert.match(await connect({ details: [{ reason: 'SERVICE_DISABLED' }] }), /Calendar API is turned off/);
+  assert.match(await connect({ errors: [{ reason: 'rateLimitExceeded' }] }), /busy/);
+  assert.match(await connect({ errors: [{ reason: 'somethingNew' }] }), /403, somethingNew/);
+  assert.match(await connect({ message: 'plain' }), /Try again/);
+  const { status, body } = await alex.get('/api/state');
+  assert.equal(status, 200);
+  assert.equal(body.calendar, null);
+}));
+
 test('a visitor cannot attach their own calendar', stopAfter(async () => {
   const visitor = new Client(hub);
   const response = await visitor.fetch('/auth/google?for=calendar');

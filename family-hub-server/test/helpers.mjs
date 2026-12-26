@@ -81,6 +81,7 @@ export class FakeGoogle {
       });
     }
     if (url.pathname.startsWith('/calendar/') && this.revokedGrant) return json(401, {});
+    if (url.pathname.startsWith('/calendar/') && this.refusal) return json(403, { error: { code: 403, ...this.refusal } });
     if (url.pathname === '/calendar/v3/users/me/calendarList') return json(200, { items: this.calendars });
     const events = url.pathname.match(/^\/calendar\/v3\/calendars\/(.+)\/events$/);
     if (events) return json(200, { items: this.events[decodeURIComponent(events[1])] || [] });
