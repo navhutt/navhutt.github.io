@@ -1,0 +1,59 @@
+# JNAI Personal App Factory — development handoff
+
+Last updated 2026-12-26. Intended for the next coding assistant (Claude, Codex, or another developer). This is a public **technical** handoff; no credentials, personal events, household camera images, names of family members, or other private records belong here.
+
+## Mission
+
+Continue developing useful, original, device-independent family applications for the JNAI professional portfolio. Keep public demos synthetic, private integrations authenticated and secrets server-side. Favor inexpensive, modular implementations and maintainable source code instead of proprietary touchscreens. The owner wants to operate with existing subscriptions where possible.
+
+## Repository and deployment
+
+- Repository: https://github.com/navhutt/navhutt.github.io , branch main.
+- Public portfolio: https://navhutt.github.io/
+- Family Hub: https://navhutt.github.io/family-hub/
+- TV-friendly auto theme: https://navhutt.github.io/family-hub/?theme=auto&view=tv
+- Scenic art view: https://navhutt.github.io/family-hub/?theme=auto&view=art
+- Home Control: https://navhutt.github.io/smart-home/
+- Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
+- Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
+
+## Family Hub — v0.6
+
+Files:
+- `family-hub/index.html`: single-page, framework-free HTML/CSS/JS app. Weekly calendar overlays and day timeline, sample events, local event creation, chores, groceries, dinner, baby-care timestamp journal, privacy display mask and TV fullscreen mode. Browser localStorage key `jnai-family-hub-v1` stores demo preferences and manually entered records; no real calendar data is committed.
+- `family-hub/themes.css`: five original visual palettes with bundled public-domain/CC0 photographic previews. Large CSS data URIs; avoid fetching the entire file just to alter small rules. 
+- `family-hub/weather-themes.css`: Snowy Rockies and weather display styles.
+- `family-hub/atmosphere.css`: translucent cards, warm walnut Midnight theme, rain/snow CSS motion behind cards, reduced-motion support.
+- `family-hub/README.md`: setup, attribution and limitations.
+
+Implemented: Auto theme uses city-level Open-Meteo forecast data (no GPS); daylight transitions use returned sunrise/sunset. Weather is now available with manual themes, including temperature/feels-like/high/low. CSS particle effects controlled by actual conditions or manual snow/rain/off preferences; decorative animation, not a weather forecast. Art View shows clock, Bible verse and weather. Daily/hourly/off scripture uses 14 public-domain WEB verses. Smart Home navigation links to public demo or optional user-supplied private HTTPS origin (no credentials, paths or query parameters).
+
+Google Calendar: browser OAuth web client ID entered locally, read-only Calendar API, account must have other calendars shared to it. Tokens and actual events are memory-only, and authorization expires/reload requires reconnect. No backend or persistent cross-device synchronization yet.
+
+Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navhutt.github.io/family-hub/?theme=dark&view=art&effects=rain ; https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow .
+
+Verification: JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Live browser rendering, actual weather reception on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
+
+## Home Control — v0.1
+
+- `smart-home/index.html`: standalone synthetic demonstration on GitHub Pages; separate authenticated mode only when served by private connector. Nest climate controls and explicit WebRTC camera start/stop, no fake camera video.
+- `smart-home/sdm.mjs`: Google Smart Device Management API adapter; server-only OAuth refresh token and credentials. Normalizes device traits, Fahrenheit/Celsius conversion, bounds, mode sequencing and explicit confirmation. Camera supports WEB_RTC only.
+- `smart-home/server.mjs`: starter Node.js private service, loopback bind default, household Basic authentication with strong separate passwords, same-origin POST checks, throttling, no-store and limited camera sessions. Requires trusted HTTPS deployment for remote access. Not a production security certification, not yet deployed.
+- `smart-home/sdm.test.mjs`: Node unit/mock-provider tests. Run `node --test smart-home/sdm.test.mjs`; use Node 22+.
+- `smart-home/README.md`: Google Device Access steps, environment variables and security limits.
+
+Verification: four Node tests passed, plus local HTTP tests for authentication, same-origin guard and content-type validation. No real thermostat/camera authorization or control; never perform real writes without explicit household approval. Google Device Access requires owner registration, documented one-time $5 fee, OAuth consent, private deployment and compatible devices. Read official docs before further integration. Never put tokens, refresh tokens, client secrets, home credentials or live camera URLs in Git/GitHub Pages/LLM prompts.
+
+## Prioritized next steps
+
+1. User review of Frame TV v0.6 layout and performance; visual browser test at 1920x1080, 3840x2160 and mobile; validate weather service and animation.
+2. Google Calendar authorization setup: select three relevant shared calendars; validate live read-only polling across dates and time zones. Add authenticated private backend for family-specific persisted data and cross-device sync (SharePoint/Graph is the intended future backend; use least privilege and secure service-side credentials, not public endpoints).
+3. For Home Control, obtain owner approval for Google Device Access registration and payment, then deploy private backend through HTTPS; configure secrets using host secret manager. Upgrade household auth to verified identity-provider SSO/MFA and roles before wider remote deployment, then test live thermostat read and camera playback safely.
+4. Add shared grocery/task/meal/baby-care workflows with permission boundaries, audit metadata, no sensitive medical information on public displays.
+5. Keep portfolio descriptions accurate: distinguish mocked tests, development deployment, and actual device/user verification. Add automated browser tests, security review, accessibility and reduced-motion checks.
+
+## Working instructions for next assistant
+
+Start by cloning or reading the current repository. Preserve existing work, no framework rewrite unless needed. Work on small reviewed changes; avoid exposing public private data or replacing the portfolio root. Read the relevant README. Verify source and syntax/test changes, then commit the app and document the changes. Public portfolio demo should remain usable offline except authorized external services. Do not claim knowledge of the user's live account allowance: this handoff exists so another assistant can continue if the current session is interrupted.
+
+Suggested opening instruction to Claude: “Continue JNAI Personal App Factory from this repository and handoff. Pull current main; inspect the live demo, prioritize the next task I give you, and preserve the distinction between public synthetic demo and private authenticated data. Make incremental commits, verify, and update this checkpoint.”
