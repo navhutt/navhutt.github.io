@@ -8,7 +8,9 @@ const ENDPOINTS = {
   token: 'https://oauth2.googleapis.com/token',
   revoke: 'https://oauth2.googleapis.com/revoke',
   calendar: 'https://www.googleapis.com/calendar/v3/',
+  nest: 'https://nestservices.google.com/partnerconnections/',
 };
+const NEST_SCOPE = 'https://www.googleapis.com/auth/sdm.service';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
 /** Google no longer accepts the saved calendar permission, so someone has to connect it again. */
@@ -57,6 +59,28 @@ export class Google {
     };
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     return url.href;
+  }
+
+  /** Google's own page for choosing which Nest devices to share. It does not document PKCE, so `state` guards the return. */
+  nestUrl({ state, nestProject }) {
+    const url = new URL(`${nestProject}/auth`, this.endpoints.nest);
+    const params = {
+      client_id: this.clientId,
+      redirect_uri: this.redirectUri,
+      response_type: 'code',
+      scope: NEST_SCOPE,
+      access_type: 'offline',
+      prompt: 'consent',
+      state,
+    };
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return url.href;
+  }
+
+  /** Returns the lasting Nest permission, or an empty string if it was not granted. */
+  async finishNest(code) {
+    const answer = await this.tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: this.redirectUri });
+    return String(answer.scope || '').split(' ').includes(NEST_SCOPE) ? answer.refresh_token || '' : '';
   }
 
   async tokenRequest(params) {

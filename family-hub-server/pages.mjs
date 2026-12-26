@@ -17,11 +17,11 @@ ${message ? `<p class="message" role="alert">${escape(message)}</p>` : ''}
 <a class="secondary" href="/tv">This is a TV</a>`,
   );
 
-export const calendarErrorPage = message =>
+export const connectErrorPage = (name, retry, message) =>
   layout(
-    'Calendar not connected · Family Hub',
-    `<h1>Calendar not connected</h1><p class="message" role="alert">${escape(message)}</p>
-<a class="primary" href="/auth/google?for=calendar">Try again</a>
+    `${name} not connected · Family Hub`,
+    `<h1>${escape(name)} not connected</h1><p class="message" role="alert">${escape(message)}</p>
+<a class="primary" href="${escape(retry)}">Try again</a>
 <a class="secondary" href="/">Back to Family Hub</a>`,
   );
 

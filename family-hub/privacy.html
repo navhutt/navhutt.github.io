@@ -33,6 +33,7 @@ a{color:var(--green)}
 <li><b>Public app:</b> your browser talks to Google directly. The access token and your events stay in the page’s memory and are gone when you close or reload it. Your main calendar’s address, usually your email address, is saved in your browser to make signing in again quicker.</li>
 <li><b>Private server:</b> signing in gives the server your name and email address, so it can check them against the household’s list and show who is signed in. If someone connects a calendar, the server keeps the calendar permission in encrypted form, with that account’s email address and the chosen calendars. Events are held only in the server’s memory and are not saved to storage. Everyone signed in to that household, including its paired TVs, can see the chosen calendars.</li>
 </ul>
+<p>A private server can also connect to Google Nest, if the household chooses to. It then reads the thermostat’s name, temperature, humidity and settings, and changes the settings only when a signed-in member confirms it. The Nest permission is kept in encrypted form. Readings are not saved to storage. Paired TVs cannot see or change the thermostat, and Family Hub does not show or record cameras. The public app never connects to Nest.</p>
 <p>Family Hub’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google information is used only to show the app to you and your household. It is not used for advertising or to train AI models.</p>
 
 <h2>What you add yourself</h2>
@@ -51,7 +52,7 @@ a{color:var(--green)}
 
 <h2>How long it is kept, and how to remove it</h2>
 <ul>
-<li><b>Calendar access:</b> choose Disconnect in Settings, or remove Family Hub at any time in your <a href="https://myaccount.google.com/connections">Google Account</a>. On a private server, disconnecting deletes the current calendar permission.</li>
+<li><b>Calendar and Nest access:</b> choose Disconnect in Settings, or remove Family Hub at any time in your <a href="https://myaccount.google.com/connections">Google Account</a>. On a private server, disconnecting deletes the current permission.</li>
 <li><b>Public app:</b> clear this site’s data in your browser.</li>
 <li><b>Private server:</b> remove entries in the app, or sign out to clear that device. Earlier versions of the household’s record, including deleted entries, are kept for about 30 days as a backup and may take up to 30 more days to be erased. The household’s owner can delete everything by deleting the server.</li>
 </ul>

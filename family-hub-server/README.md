@@ -7,7 +7,9 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 - **TV without a password:** the TV shows a code, and someone signed in on a phone approves it. A TV can show everything and tick items off, but cannot add, remove or manage anything.
 - **Calendar that stays connected:** one person connects Google Calendar once, read-only, and every device sees the chosen calendars.
 
-It has no npm dependencies. Nest devices are not part of it yet.
+- **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
+
+It has no npm dependencies.
 
 ## Monthly cost
 
@@ -49,10 +51,10 @@ If Azure refuses the free plan for your subscription, use `basic`, or try anothe
 
 ## What is stored, and where
 
-- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar permission. Calendar events themselves are only held in memory, never saved.
+- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar and Nest permissions. Calendar events and Nest readings are only held in memory, never saved.
 - The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
 - Earlier versions are kept for 30 days as a backup.
-- The calendar permission is encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
+- The calendar and Nest permissions are encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
 - Each device keeps a copy of the lists so it works offline. Signing out, or being removed under **Settings, Devices**, clears it the next time that device connects.
 
 ## Security limits
@@ -73,4 +75,4 @@ To run it locally, set `HUB_ORIGIN=http://127.0.0.1:8080`, `HUB_MEMBERS`, `HUB_S
 
 ## Not verified yet
 
-Tests use a pretend Google and a pretend Azure. A real Azure deployment, a real Google account, a real iPhone and a real TV have not been tried.
+Tests use a pretend Google and a pretend Azure. The server runs on a real Azure free plan, but a real Nest device, iPhone and TV have not been tried.

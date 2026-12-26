@@ -38,6 +38,17 @@ export function privateWorker(source) {
   return replaceOnce(source, 'const FILES = [PAGE,', "const FILES = [PAGE, './live.js', './live.css',");
 }
 
+/** Turns the Home Control demo into the household's thermostat page. */
+export function privateHomePage(html) {
+  return [
+    ['data-mode="demo"', 'data-mode="live"'],
+    ["fetch('/api/'+path", "fetch('/api/home/'+path"],
+    ['https://navhutt.github.io/family-hub/', '/'],
+    ['Thermostats and cameras, together.', 'Your thermostat, for everyone at home.'],
+    ['</head>', '<link rel="stylesheet" href="/home.css">\n</head>'],
+  ].reduce((page, [from, to]) => replaceOnce(page, from, to), html);
+}
+
 /** Lets the page's own inline scripts run, and no others. */
 export function scriptHashes(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
@@ -64,16 +75,20 @@ async function readFolder(folder, prefix, files) {
   }
 }
 
+async function readPage(file, adapt) {
+  // Git for Windows can package files with CRLF line endings. Browsers read those as LF before checking a script's hash.
+  const html = adapt((await readFile(file, 'utf8')).replace(/\r\n?/g, '\n'));
+  return { ...(await asset(html, TYPES['.html'])), scripts: scriptHashes(html) };
+}
+
 /** Reads every file once at startup, so a request can only ever reach a file on this list. */
 export async function loadFiles(appDir) {
   const files = new Map();
   await readFolder(appDir, '/', files);
   await readFolder(fileURLToPath(new URL('./public/', import.meta.url)), '/', files);
-  // Git for Windows can package files with CRLF line endings. Browsers read those as LF before checking a script's hash.
-  const source = (await readFile(path.join(appDir, 'index.html'), 'utf8')).replace(/\r\n?/g, '\n');
-  const html = privatePage(source);
-  const page = await asset(html, TYPES['.html']);
+  const page = await readPage(path.join(appDir, 'index.html'), privatePage);
+  const homePage = await readPage(fileURLToPath(new URL('../smart-home/index.html', import.meta.url)), privateHomePage);
   files.delete('/index.html');
   files.set('/sw.js', await asset(privateWorker(await readFile(path.join(appDir, 'sw.js'), 'utf8')), TYPES['.js']));
-  return { files, page, pageScripts: scriptHashes(html) };
+  return { files, page, homePage };
 }

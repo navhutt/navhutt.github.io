@@ -62,6 +62,7 @@ function show(){
   shadow=snapshot();
   saveOnDevice();
   document.body.classList.toggle('hub-display',!isMember());
+  showNest();
   if(document.activeElement!==$('familyName'))$('familyName').value=data.name;
   const names=[...new Set([...(view?.people||[]),'Family'])],chosenName=$('eventSource').value;
   $('eventSource').innerHTML=names.map(name=>'<option>'+esc(name)+'</option>').join('');
@@ -86,7 +87,7 @@ async function exchange(){
       again=false;
       const batch=outbox.slice(0,200);
       const answer=batch.length?await send(batch):await request('/api/state?rev='+(view?.rev??''));
-      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar};keep();show()}
+      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest};keep();show()}
       if(offline){offline=false;calendarKey=''}
       await followCalendar();
     }while(again||outbox.length);
@@ -197,6 +198,33 @@ document.addEventListener('click',async event=>{
   if(button?.dataset.tab==='settings')listDevices();
   if(button?.dataset.device&&confirm('Sign this device out?')&&await act('/api/devices/remove',{id:button.dataset.device},'Device removed'))listDevices();
 });
+
+/* ---- Smart home ---- */
+
+const homeCard=document.createElement('div');
+homeCard.className='card';
+homeCard.id='homeCard';
+homeCard.innerHTML='<h2>Smart home</h2><p class="muted" id="nestStatus"></p><div id="nestOff"><p class="muted">Connect a Nest thermostat with the project ID from Google’s <a href="https://console.nest.google.com/device-access" target="_blank" rel="noopener">Device Access Console</a>. <a href="https://github.com/navhutt/navhutt.github.io/blob/main/family-hub-server/NEST.md" target="_blank" rel="noopener">See the steps</a>.</p>'+
+  '<form class="inline" id="nestForm"><input id="nestProject" required maxlength="60" autocomplete="off" spellcheck="false" placeholder="Project ID" aria-label="Device Access project ID"><button class="smallbtn">Connect Nest</button></form></div>'+
+  '<div class="quick" id="nestOn"><a class="iconbtn smart-home-link" href="/smart-home">Open thermostat</a><button class="subtle" id="nestDisconnect" type="button">Disconnect Nest</button></div>';
+document.querySelector('#settingsScreen .settings-grid').append(homeCard);
+function showNest(){
+  $('nestStatus').textContent=view?.nest?'Your Nest thermostat is connected.':'No Nest devices are connected.';
+  $('nestOff').hidden=!!view?.nest;$('nestOn').hidden=!view?.nest;
+}
+$('nestForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const id=$('nestProject').value.trim().toLowerCase();
+  if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))return toast('That does not look like a project ID');
+  location.assign('/auth/google?for=nest&project='+id);
+});
+$('nestDisconnect').onclick=()=>{if(confirm('Disconnect Nest for the whole household?'))act('/api/home/disconnect',{},'Nest disconnected')};
+
+/* The private thermostat page replaces the link to the public demo. */
+applyHomeLink=()=>{$('smartHomeLink').href=$('artSmartHomeLink').href='/smart-home'};
+applyHomeLink();
+$('smartHomeUrl').closest('.field').hidden=true;
+$('saveSmartHome').hidden=true;
 
 /* Leaves theme and weather choices on the device, but none of the family's records. */
 function forgetHousehold(){
