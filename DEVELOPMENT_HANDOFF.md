@@ -32,7 +32,7 @@ Google Calendar: browser OAuth web client ID entered locally, read-only Calendar
 
 Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navhutt.github.io/family-hub/?theme=dark&view=art&effects=rain ; https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow .
 
-iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. Set `GOOGLE_CLIENT_ID` in `index.html` once the owner creates one. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
+iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. The owner's public client ID is set as `GOOGLE_CLIENT_ID` in `index.html`. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
 
 Verification: JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Live browser rendering, actual weather reception on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
 

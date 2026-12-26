@@ -9,7 +9,7 @@ Open index.html in a browser, or serve the directory using a static HTTP server.
 1. In Google Cloud Console, create a project, enable the Google Calendar API, configure the OAuth consent screen, and create a **Web application** OAuth client ID. If the consent screen is in Testing, add your Google account as a test user.
 2. Add `https://navhutt.github.io` as an authorized JavaScript origin **and** `https://navhutt.github.io/family-hub/` (with the final slash) as an authorized redirect URI. The installed iPhone app needs the redirect URI. For local testing use your actual localhost addresses. No client secret is needed or should be used in this browser app.
 3. In Google Calendar, share each desired family calendar with the selected account with permission to see event details. Do not make calendars public.
-4. Either paste the client ID under Settings → One-time setup, or set `GOOGLE_CLIENT_ID` in `index.html` so nobody has to paste it (a client ID is public, not a secret). Then choose **Sign in with Google**, allow read-only calendar access, and select the calendars.
+4. The hosted app already has its client ID in `GOOGLE_CLIENT_ID` in `index.html` (a client ID is public, not a secret). In your own copy, replace it with yours, or empty it to get a paste field under Settings. Then choose **Sign in with Google**, allow read-only calendar access, and select the calendars.
 5. Live events refresh every five minutes while signed in. Sign-in lasts about an hour; after that, or after a reload, choose **Reconnect Google**. The app does not modify Google events.
 
 Google documentation: https://developers.google.com/identity/oauth2/web/guides/use-token-model and https://developers.google.com/workspace/calendar/api/v3/reference/events/list
