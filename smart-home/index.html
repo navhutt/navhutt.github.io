@@ -52,7 +52,7 @@ function renderDial(){
   const LOW=50,STEP=.5,COUNT=80,tick=t=>Math.max(0,Math.min(COUNT,Math.round((t-LOW)/STEP))),nowTick=now===null?-1:tick(now),setTicks=targets.map(tick),toward=air==='heat'?setTicks[0]:air==='cool'?setTicks.at(-1):undefined;
   $('ring').innerHTML=Array.from({length:COUNT+1},(_,i)=>{const kind=setTicks.includes(i)?'set':i===nowTick?'now':toward!==undefined&&nowTick>=0&&(i-nowTick)*(i-toward)<0?'between':'';return '<line class="'+kind+'" x1="170" x2="170" y1="'+(kind==='set'?10:14)+'" y2="'+(kind==='set'?38:30)+'" transform="rotate('+(-135+i*270/COUNT)+' 170 170)"/>'}).join('');
 }
-/* Draws the weather in the dial. Heat builds from a sweaty desert to a flood of lava, and cold from a light breeze to a blizzard. Without WebGL the dial keeps its plain colors. */
+/* Draws the weather in the dial. Heat builds from a warm desert breeze to a flood of lava, and cold from a light breeze to a blizzard. Without WebGL the dial keeps its plain colors. */
 const flow=(()=>{
   const canvas=$('flow'),still=matchMedia('(prefers-reduced-motion: reduce)'),FRAME=1000/30;
   const VERTEX='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
@@ -70,7 +70,7 @@ vec3 lava(vec2 p,float r){
 }
 float dune(float x,float k){return -.12-.27*k+.13*sin(x*(1.7+.5*k)+k*2.3)+.05*sin(x*4.1+k*5.);}
 vec3 desert(vec2 p){
-  float wave=.008+.022*level;
+  float wave=.012+.022*level;
   p.x+=wave*sin(p.y*26.+time*3.)*smoothstep(.55,-.2,p.y);
   vec3 c=mix(vec3(.98,.66,.30),vec3(.70,.27,.13),smoothstep(-.2,1.,p.y));
   float sun=length(p-vec2(.40,.44));
@@ -79,25 +79,24 @@ vec3 desert(vec2 p){
     vec3 sand=mix(vec3(.80,.45,.20),vec3(.48,.21,.09),k*.42)*(.86+.22*smoothstep(-.5,.02,p.y-h)+.05*sin((p.y-h)*85.+p.x*9.));c=mix(c,sand,inside);}
   return c;
 }
-/* Beads of sweat that run down the glass. */
-float sweat(vec2 p,out float shine){
-  float drops=0.;shine=0.;
-  for(int i=0;i<2;i++){float k=float(i);vec2 g=p*vec2(5.+2.*k,2.2+.6*k);float column=floor(g.x);float h=hash2(vec2(column,k*7.+3.)).x;
-    g.y+=time*(.10+.22*h)+h*9.;vec2 id=vec2(column,floor(g.y)),n=hash2(id+k*31.),f=fract(g)-vec2(.3+.4*n.x,.35+.3*n.y);
-    f.y*=(5.+2.*k)/(2.2+.6*k)*.5;f.x*=1.+1.1*smoothstep(0.,.2,f.y);float size=.09+.09*n.x,d=length(f),on=step(.45,n.y);
-    drops=max(drops,on*(1.-smoothstep(size*.8,size,d)));shine+=on*(1.-smoothstep(size*.1,size*.38,length(f-vec2(-.3,.3)*size)));}
-  return drops;
+/* Ribbons of warm air and fine sand carried sideways across the dunes. */
+vec3 breeze(vec2 p,vec3 c){
+  float rise=.16*sin(p.x*2.2-phase*.5)+.06*sin(p.x*5.-phase*.9),force=.55+1.2*level;
+  vec2 w=vec2(p.x*.75-phase*.42,(p.y+rise)*3.4);
+  float air=fbm(w+.9*fbm(w*.7-phase*.06)),ribbon=pow(1.-abs(2.*air-1.),7.);
+  c=mix(c,vec3(1.,.86,.60),min(.7,ribbon*force*.75));
+  for(int i=0;i<3;i++){float k=float(i),z=5.+2.5*k;vec2 q=vec2(p.x*z/3.-phase*(.75+.2*k),(p.y+rise)*z)+k*5.7,h=hash2(floor(q)+k*19.),d=(fract(q)-.25-.5*h)*vec2(1.5,1.);
+    c+=vec3(1.,.80,.48)*step(.55-.2*level,h.x)*(1.-smoothstep(.02,.16,length(d)))*.42;}
+  return c;
 }
 vec3 hot(vec2 p,float r){
-  float beads=1.-smoothstep(.45,.8,level),shine,drop=sweat(p,shine)*beads;
-  vec2 bent=p*(1.-.22*drop);
-  float shore=mix(-1.15,1.4,clamp((level-.05)/.7,0.,1.))+.18*(fbm(vec2(p.x*2.2,phase*.12))-.5)+.03*sin(p.x*7.+phase*.8),depth=shore-bent.y;
-  vec3 c=depth<.30?desert(bent):vec3(0.);
-  if(depth>-.35){vec3 l=lava(bent,r);c+=vec3(1.,.28,.03)*.55*exp(-7.*max(-depth,0.))*step(depth,.0);c=mix(c,l,smoothstep(0.,.05,depth));c+=vec3(1.,.7,.25)*(1.-smoothstep(0.,.045,abs(depth-.03)))*.7;}
+  float shore=mix(-1.15,1.4,clamp((level-.05)/.7,0.,1.))+.18*(fbm(vec2(p.x*2.2,phase*.12))-.5)+.03*sin(p.x*7.+phase*.8),depth=shore-p.y;
+  vec3 c=depth<.30?breeze(p,desert(p)):vec3(0.);
+  if(depth>-.35){vec3 l=lava(p,r);c+=vec3(1.,.28,.03)*.55*exp(-7.*max(-depth,0.))*step(depth,.0);c=mix(c,l,smoothstep(0.,.05,depth));c+=vec3(1.,.7,.25)*(1.-smoothstep(0.,.045,abs(depth-.03)))*.7;}
   /* Sparks thrown up by the lava. */
   float sparks=smoothstep(.45,1.,level);
   for(int i=0;i<3;i++){float k=float(i);vec2 e=p*(4.+2.*k)+vec2(sin(phase*.6+k*2.+p.y*3.)*.4,-phase*(.7+.3*k));vec2 h=hash2(floor(e)+k*13.);c+=vec3(1.,.75,.3)*sparks*step(1.-.5*sparks,h.x)*(1.-smoothstep(.02,.10,length(fract(e)-.25-.5*h)));}
-  return c+(shine*.75-drop*.05)*beads;
+  return c;
 }
 vec3 ice(vec2 p,float r){
   vec2 w=vec2(p.x*.9-phase*.22,p.y*2.1+.25*sin(p.x*2.+phase*.2));
