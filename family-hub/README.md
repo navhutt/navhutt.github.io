@@ -49,13 +49,19 @@ Version 0.3 includes 14 curated Bible passages from the public-domain [World Eng
 
 ## Automatic weather and daylight themes
 
-Version 0.4 adds Auto and Snowy Rockies. [Auto TV](https://navhutt.github.io/family-hub/?theme=auto&view=tv) and [Auto Art View](https://navhutt.github.io/family-hub/?theme=auto&view=art) are bookmarkable. Select your city in Settings; the example city is Fort Collins, Colorado. The weather lookup shares city-level coordinates with Open-Meteo; no browser GPS or exact street address is requested. The city and selected theme stay in browser-local preferences. Current weather refreshments run every 15 minutes in Auto mode only, using [Open-Meteo's weather API](https://open-meteo.com/en/docs) and [GeoNames-based geocoding](https://open-meteo.com/en/docs/geocoding-api). Free access is for personal/non-commercial use. Weather is model-derived, not a safety-critical forecast.
+Version 0.4 adds Auto and Snowy Rockies. [Auto TV](https://navhutt.github.io/family-hub/?theme=auto&view=tv) and [Auto Art View](https://navhutt.github.io/family-hub/?theme=auto&view=art) are bookmarkable. Select your city in Settings; the example city is Fort Collins, Colorado. The weather lookup shares city-level coordinates with Open-Meteo; no browser GPS or exact street address is requested. The city and selected theme stay in browser-local preferences. Current weather refreshes every 15 minutes whenever visible weather, Auto theme or automatic effects require it, using [Open-Meteo's weather API](https://open-meteo.com/en/docs) and [GeoNames-based geocoding](https://open-meteo.com/en/docs/geocoding-api). Free access is for personal/non-commercial use. Weather is model-derived, not a safety-critical forecast.
 
 - Daytime snowfall or 32°F and colder: Snowy Rockies.
 - Daytime rain or thunderstorms: Midnight.
 - Daytime clear and 65°F or warmer: Yellowstone.
 - Other daytime: Rocky Mountains.
 - Nighttime: Cozy Fire at 45°F or below or during snow/rain; Midnight on other nights.
-- Missing data: city-clock fallback with an explicit unavailable/loading status. Recent weather can be used for up to an hour. Manual themes stop automatic polling.
+- Missing data: city-clock fallback with an explicit unavailable/loading status. Recent weather can be used for up to an hour. Manual themes preserve the chosen backdrop; v0.6 also allows live weather and automatic atmosphere effects in manual themes.
 
 New photograph: [Snow at Sprague Lake, Rocky Mountain National Park](https://commons.wikimedia.org/wiki/File:Sprague_Lake_in_Rocky_Mountain_National_Park_(31630771961).jpg), NPS / M. Reed, public domain. Locally bundled JPEG preview. 
+
+## Living atmosphere (v0.6)
+
+Frosted-glass schedule cards, a warm walnut Midnight palette, and lightweight CSS snow and rain animations for both the dashboard and scenic Art View. Outdoor weather is independent of the selected theme and includes current temperature, feels-like temperature and today's high/low. Automatic effects reflect local weather; manually choosing Snowy Rockies also shows decorative snow. Settings allow ongoing automatic effects, snow, rain, or no motion, and hide the weather readout. CSS honors reduced-motion preferences. Weather requests stop when a manual theme, hidden weather, and a non-automatic effect are all selected. The animation is decorative, not a prediction.
+
+Try [Snowfall TV](https://navhutt.github.io/family-hub/?theme=snow&view=tv), [Warm Midnight with rain](https://navhutt.github.io/family-hub/?theme=dark&view=tv&effects=rain), or [Cozy Fire Art View with snow](https://navhutt.github.io/family-hub/?theme=fire&view=art&effects=snow). JavaScript logic and mock-weather tests passed; live Frame TV rendering and performance remain unverified.
