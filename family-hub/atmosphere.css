@@ -53,5 +53,66 @@ html:not([data-theme="light"]) .event{background:var(--event-bg);box-shadow:0 2p
 #ambient[data-effect="rain"]{background-image:linear-gradient(0deg,rgba(0,0,0,.69),rgba(14,29,42,.15)),var(--landscape)}
 html[data-theme="dark"] #ambient[data-effect="rain"]{background-image:radial-gradient(ellipse at 70% 12%,#654833,#211714 73%)}
 @media(prefers-reduced-motion:reduce){.weather-effects{display:none!important;animation:none!important}}
-@media(min-width:1400px){.tv .hero h1{font-size:clamp(40px,5vh,92px)}.tv .outdoor-panel{padding:1.1vh 1.1vw;min-width:13vw;max-width:23vw}.tv .outdoor-temp{font-size:clamp(34px,4.7vh,80px)}.tv .weather-icon{font-size:clamp(32px,4vh,66px)}.tv .outdoor-details,.tv .outdoor-location{font-size:clamp(12px,1.3vh,24px)}.tv .weather-condition{font-size:clamp(14px,1.5vh,25px)}.tv .event strong{font-size:clamp(15px,1.65vh,30px)}.tv .verse-panel{max-width:32vw;flex-basis:22vw}.tv .day{min-height:25vh}}
+/* TV layout. --u is one pixel on a 1080-line screen and grows with it, so a 4K page looks the same as a 1080p one. */
+@media(min-width:1400px){
+.tv{--u:max(1px,calc(100vh / 1080));font-size:calc(15*var(--u))}
+.tv .shell{width:100%;min-height:100vh;display:flex;flex-direction:column;padding:calc(20*var(--u)) 2.5vw}
+.tv .top{gap:1vw;margin-bottom:calc(10*var(--u))}
+.tv .brand{gap:calc(12*var(--u))}
+.tv .mark{width:calc(46*var(--u));height:calc(46*var(--u));border-radius:calc(15*var(--u));font-size:calc(25*var(--u))}
+.tv .brand strong{font-size:calc(27*var(--u))}
+.tv .actions{gap:calc(7*var(--u))}
+.tv .iconbtn,.tv .subtle,.tv .theme-select{font-size:calc(15*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:calc(10*var(--u))}
+.tv .theme-select{max-width:calc(200*var(--u))}
+.tv h2{font-size:calc(26*var(--u))}
+.tv h3{font-size:calc(20*var(--u))}
+.tv .muted,.tv .eyebrow,.tv .status,.tv .brand small,.tv .pill,.tv .stat small,.tv .weather-condition,.tv .outdoor-details,.tv .outdoor-location{font-size:calc(15*var(--u))}
+.tv .hero{gap:calc(20*var(--u));margin-bottom:calc(12*var(--u))}
+.tv .hero h1{font-size:calc(54*var(--u))}
+.tv .hero-status{display:flex;align-items:flex-end;gap:calc(12*var(--u))}
+.tv .hero-status .status,.tv #syncNote,.tv #signIn{order:-1}
+.tv #signIn{margin:0;font-size:calc(15*var(--u));padding:calc(9*var(--u)) calc(15*var(--u));border-radius:calc(11*var(--u))}
+.tv #syncNote:empty{display:none}
+.tv .status{gap:calc(8*var(--u));padding:calc(8*var(--u)) calc(13*var(--u))}
+.tv .dot,.tv .circle{width:calc(9*var(--u));height:calc(9*var(--u))}
+.tv .verse-panel{max-width:32vw;flex-basis:22vw;padding:calc(10*var(--u)) calc(18*var(--u))}
+.tv .verse-panel blockquote{font-size:calc(23*var(--u))}
+.tv .verse-label,.tv .outdoor-label{font-size:calc(13*var(--u))}
+.tv .verse-panel cite{font-size:calc(15*var(--u))}
+.tv .outdoor-panel{min-width:13vw;max-width:23vw;padding:calc(10*var(--u)) calc(20*var(--u));border-radius:calc(18*var(--u))}
+.tv .outdoor-temp{font-size:calc(46*var(--u))}
+.tv .weather-icon{font-size:calc(40*var(--u))}
+.tv .outdoor-details{gap:calc(10*var(--u));margin-top:calc(3*var(--u))}
+.tv .outdoor-location{margin-top:calc(2*var(--u))}
+.tv .outdoor-panel .attribution{font-size:calc(12*var(--u));margin-top:calc(2*var(--u))}
+.tv .card{padding:calc(16*var(--u));border-radius:calc(23*var(--u))}
+.tv .cardhead{margin-bottom:calc(12*var(--u))}
+.tv #calendarScreen:not([hidden]){flex:1;display:flex;flex-direction:column}
+.tv .layout{flex:1;align-items:stretch;gap:calc(16*var(--u))}
+.tv .layout>.card:first-child{display:flex;flex-direction:column}
+.tv #todayCard{align-self:start}
+.tv .legend{gap:calc(7*var(--u));margin-bottom:calc(12*var(--u))}
+.tv .chip{gap:calc(7*var(--u));padding:calc(6*var(--u)) calc(11*var(--u))}
+.tv .chip,.tv .dayhead,.tv .time,.tv .empty{font-size:calc(16*var(--u))}
+.tv .week{flex:1;gap:calc(6*var(--u))}
+.tv .day{min-height:calc(250*var(--u));padding:calc(6*var(--u)) calc(5*var(--u));border-radius:calc(13*var(--u))}
+.tv .dayhead{padding:calc(4*var(--u)) 0 calc(8*var(--u))}
+.tv .dayhead b{font-size:calc(32*var(--u))}
+.tv .event{margin:calc(5*var(--u)) 0;padding:calc(7*var(--u)) calc(8*var(--u));border-left-width:calc(3*var(--u));border-radius:calc(9*var(--u))}
+.tv .event strong{font-size:calc(18*var(--u))}
+.tv .event small{font-size:calc(14*var(--u))}
+.tv .timeline,.tv .timeline .row{gap:calc(11*var(--u))}
+.tv .timeline .event{margin:0;padding:calc(12*var(--u))}
+.tv .time{width:calc(76*var(--u))}
+.tv .tiles{gap:calc(16*var(--u));margin-top:calc(14*var(--u))}
+.tv .tile{min-height:0}
+.tv .minihead{gap:calc(10*var(--u));margin-bottom:calc(8*var(--u))}
+.tv .tile-icon{font-size:calc(25*var(--u))}
+.tv .stat{gap:calc(7*var(--u))}
+.tv .stat div{padding:calc(10*var(--u));border-radius:calc(12*var(--u))}
+.tv .stat b{font-size:calc(24*var(--u))}
+.tv .task{gap:calc(9*var(--u));padding:calc(6*var(--u)) 0;font-size:calc(17*var(--u))}
+.tv .task input{width:calc(18*var(--u));height:calc(18*var(--u))}
+.tv .note{font-size:calc(15*var(--u));padding:calc(12*var(--u))}
+}
 @media(max-width:680px){.hero-status{justify-items:start;width:100%}.outdoor-panel{max-width:100%;width:100%;padding:12px;min-width:0}.hero .verse-panel{order:3}.outdoor-temp{font-size:40px}.outdoor-top{justify-content:space-between}.outdoor-panel .weather-condition{font-size:15px}.weather-effects i{opacity:calc(var(--opacity)*.7)}}

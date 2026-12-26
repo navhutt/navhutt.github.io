@@ -17,7 +17,7 @@ Continue developing useful, original, device-independent family applications for
 - Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
 - Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
 
-## Family Hub — v0.7
+## Family Hub — v0.8
 
 Files:
 - `family-hub/index.html`: single-page, framework-free HTML/CSS/JS app. Weekly calendar overlays and day timeline, sample events, local event creation, chores, groceries, dinner, baby-care timestamp journal, privacy display mask and TV fullscreen mode. Browser localStorage key `jnai-family-hub-v1` stores demo preferences and manually entered records; no real calendar data is committed.
@@ -34,7 +34,9 @@ Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navh
 
 iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. The owner's public client ID is set as `GOOGLE_CLIENT_ID` in `index.html`. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
 
-Verification: JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Live browser rendering, actual weather reception on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
+Date and layout (v0.8): the calendar moves to the new day at midnight, TV view is sized with `--u` in `atmosphere.css` so 1080p and 4K match, and the phone week opens on the chosen day. When a stylesheet's `?v=` number changes in `index.html`, change it in `sw.js` too and raise the cache name there.
+
+Verification: v0.8 was checked in desktop Chrome at 1920x1080, 3840x2160 and 390x844 with sample weather. JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Actual weather reception on the TV, performance on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
 
 ## Home Control — v0.1
 
@@ -48,7 +50,7 @@ Verification: four Node tests passed, plus local HTTP tests for authentication, 
 
 ## Prioritized next steps
 
-1. User review of Frame TV v0.6 layout and performance; visual browser test at 1920x1080, 3840x2160 and mobile; validate weather service and animation.
+1. User review of v0.8 on the actual Frame TV, including live weather and snow performance (card blur is the main cost). A day with more events than fit still makes the TV page taller than the screen; decide how to shorten it. Snow is nearly invisible in the Soft daylight theme.
 2. Google Calendar authorization setup: select three relevant shared calendars; validate live read-only polling across dates and time zones. Add authenticated private backend for family-specific persisted data and cross-device sync (SharePoint/Graph is the intended future backend; use least privilege and secure service-side credentials, not public endpoints).
 3. For Home Control, obtain owner approval for Google Device Access registration and payment, then deploy private backend through HTTPS; configure secrets using host secret manager. Upgrade household auth to verified identity-provider SSO/MFA and roles before wider remote deployment, then test live thermostat read and camera playback safely.
 4. Add shared grocery/task/meal/baby-care workflows with permission boundaries, audit metadata, no sensitive medical information on public displays.
