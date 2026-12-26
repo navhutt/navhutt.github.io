@@ -46,3 +46,16 @@ The fire scene is a still photograph, not a video. The browser does not control 
 ## Scripture display
 
 Version 0.3 includes 14 curated Bible passages from the public-domain [World English Bible Classic](https://www.ebible.org/details.php?id=eng-web). The calendar and Art View show the same quote and verse reference. In Settings, choose daily (default), hourly, or hidden. The rotation uses device-local calendar time and is bundled offline; the selected mode is saved in that browser. No external quote API is used.
+
+## Automatic weather and daylight themes
+
+Version 0.4 adds Auto and Snowy Rockies. [Auto TV](https://navhutt.github.io/family-hub/?theme=auto&view=tv) and [Auto Art View](https://navhutt.github.io/family-hub/?theme=auto&view=art) are bookmarkable. Select your city in Settings; the example city is Fort Collins, Colorado. The weather lookup shares city-level coordinates with Open-Meteo; no browser GPS or exact street address is requested. The city and selected theme stay in browser-local preferences. Current weather refreshments run every 15 minutes in Auto mode only, using [Open-Meteo's weather API](https://open-meteo.com/en/docs) and [GeoNames-based geocoding](https://open-meteo.com/en/docs/geocoding-api). Free access is for personal/non-commercial use. Weather is model-derived, not a safety-critical forecast.
+
+- Daytime snowfall or 32°F and colder: Snowy Rockies.
+- Daytime rain or thunderstorms: Midnight.
+- Daytime clear and 65°F or warmer: Yellowstone.
+- Other daytime: Rocky Mountains.
+- Nighttime: Cozy Fire at 45°F or below or during snow/rain; Midnight on other nights.
+- Missing data: city-clock fallback with an explicit unavailable/loading status. Recent weather can be used for up to an hour. Manual themes stop automatic polling.
+
+New photograph: [Snow at Sprague Lake, Rocky Mountain National Park](https://commons.wikimedia.org/wiki/File:Sprague_Lake_in_Rocky_Mountain_National_Park_(31630771961).jpg), NPS / M. Reed, public domain. Locally bundled JPEG preview. 
