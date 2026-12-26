@@ -69,7 +69,9 @@ export async function loadFiles(appDir) {
   const files = new Map();
   await readFolder(appDir, '/', files);
   await readFolder(fileURLToPath(new URL('./public/', import.meta.url)), '/', files);
-  const html = privatePage(await readFile(path.join(appDir, 'index.html'), 'utf8'));
+  // Git for Windows can package files with CRLF line endings. Browsers read those as LF before checking a script's hash.
+  const source = (await readFile(path.join(appDir, 'index.html'), 'utf8')).replace(/\r\n?/g, '\n');
+  const html = privatePage(source);
   const page = await asset(html, TYPES['.html']);
   files.delete('/index.html');
   files.set('/sw.js', await asset(privateWorker(await readFile(path.join(appDir, 'sw.js'), 'utf8')), TYPES['.js']));

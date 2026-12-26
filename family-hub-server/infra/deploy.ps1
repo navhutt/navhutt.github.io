@@ -126,7 +126,7 @@ try {
 
   # Git writes the forward slashes that Linux needs. Compress-Archive in Windows PowerShell does not.
   $package = Join-Path $work 'app.zip'
-  & git -C $repository archive --format=zip "--output=$package" HEAD family-hub family-hub-server
+  & git -c core.autocrlf=false -c core.eol=lf -C $repository archive --format=zip "--output=$package" HEAD family-hub family-hub-server
   if ($LASTEXITCODE -ne 0) { throw 'Git could not package the app.' }
 
   Write-Host 'Creating the Azure resources. This takes a few minutes.'

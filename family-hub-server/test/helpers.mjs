@@ -88,7 +88,7 @@ export class FakeGoogle {
   }
 }
 
-export async function startHub({ members = 'alex@example.com, sam@example.com', now } = {}) {
+export async function startHub({ members = 'alex@example.com, sam@example.com', now, appDir } = {}) {
   const folder = await mkdtemp(path.join(os.tmpdir(), 'family-hub-'));
   const fake = new FakeGoogle();
   await fake.start();
@@ -102,6 +102,7 @@ export async function startHub({ members = 'alex@example.com, sam@example.com', 
     GOOGLE_CLIENT_ID: 'client',
     GOOGLE_CLIENT_SECRET: 'secret',
     HUB_DATA_FILE: path.join(folder, 'household.json'),
+    ...(appDir ? { HUB_APP_DIR: appDir } : {}),
   });
   const household = new Household(new FileBackend(config.dataFile));
   const google = new Google({ ...config.google, redirectUri: `${origin}/auth/callback`, endpoints: fake.endpoints });

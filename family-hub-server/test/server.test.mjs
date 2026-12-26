@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, test } from 'node:test';
 import { readConfig } from '../config.mjs';
 import { Client, startHub } from './helpers.mjs';
@@ -230,6 +233,24 @@ test('the app page allows only its own scripts, and files outside the app are no
     assert.equal((await alex.fetch(path)).status, 404, path);
   }
 }));
+
+test('the page still runs its scripts when Git for Windows packaged it with Windows line endings', async () => {
+  await hub.stop();
+  const appDir = await mkdtemp(path.join(os.tmpdir(), 'family-hub-crlf-'));
+  await cp(fileURLToPath(new URL('../../family-hub/', import.meta.url)), appDir, { recursive: true });
+  const file = path.join(appDir, 'index.html');
+  await writeFile(file, (await readFile(file, 'utf8')).replace(/\r?\n/g, '\r\n'));
+  hub = await startHub({ appDir });
+  await stopAfter(async () => {
+    const page = await (await signedIn()).fetch('/');
+    // Browsers turn CRLF into LF before they check a script against its hash.
+    const html = (await page.text()).replace(/\r\n/g, '\n');
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+    const hash = createHash('sha256').update(script).digest('base64');
+    assert.ok(page.headers.get('content-security-policy').includes(`'sha256-${hash}'`));
+  })();
+  await rm(appDir, { recursive: true });
+});
 
 test('the server refuses to start with unsafe settings', async () => {
   await hub.stop();
