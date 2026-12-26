@@ -70,7 +70,8 @@ html[data-theme="dark"] #ambient[data-effect="rain"]{background-image:radial-gra
 .tv .hero{gap:calc(20*var(--u));margin-bottom:calc(12*var(--u))}
 .tv .hero h1{font-size:calc(54*var(--u))}
 .tv .hero-status{display:flex;align-items:flex-end;gap:calc(12*var(--u))}
-.tv .hero-status .status,.tv #syncNote{order:-1}
+.tv .hero-status .status,.tv #syncNote,.tv #signIn{order:-1}
+.tv #signIn{margin:0;font-size:calc(15*var(--u));padding:calc(9*var(--u)) calc(15*var(--u));border-radius:calc(11*var(--u))}
 .tv #syncNote:empty{display:none}
 .tv .status{gap:calc(8*var(--u));padding:calc(8*var(--u)) calc(13*var(--u))}
 .tv .dot,.tv .circle{width:calc(9*var(--u));height:calc(9*var(--u))}
