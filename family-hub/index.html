@@ -229,6 +229,6 @@ if(/iPhone|iPod/.test(navigator.userAgent)&&!standalone&&!tv&&!ambientActive&&!d
 $('dismissInstall').onclick=()=>{data.installHintSeen=true;save();$('installHint').hidden=true};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
-<script src="./skies.js?v=1"></script>
+<script src="./skies.js?v=2"></script>
 <script src="./pebble.js?v=2"></script>
 </body></html>
