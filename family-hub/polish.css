@@ -103,6 +103,11 @@ html[data-theme="light"] #ambient::before{background:linear-gradient(0deg,rgba(2
 
 /* TV sizes. --u is set in atmosphere.css. */
 @media(min-width:1400px){
+.tv .hero{flex-wrap:nowrap}
+.tv .hero-status{display:grid;grid-template-columns:auto auto;justify-items:end;align-content:end;align-items:end;gap:calc(8*var(--u)) calc(12*var(--u));flex:none}
+.tv .hero-status>*{grid-column:1}
+.tv .hero-status .outdoor-panel{grid-column:2;grid-row:1/5}
+.tv #syncNote{max-width:15vw;text-align:right}
 .tv .hero h1{font-size:calc(66*var(--u))}
 .tv .verse-panel blockquote{font-size:calc(27*var(--u))}
 .tv .theme-button{max-width:none}

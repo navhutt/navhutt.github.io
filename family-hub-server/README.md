@@ -7,6 +7,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 - **TV without a password:** the TV shows a code, and someone signed in on a phone approves it. A TV can show everything and tick items off, but cannot add, remove or manage anything.
 - **Calendar that stays connected:** one person connects Google Calendar once, read-only, and every device sees the chosen calendars.
 
+- **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
 - **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
 
 It has no npm dependencies.
@@ -52,6 +53,7 @@ If Azure refuses the free plan for your subscription, use `basic`, or try anothe
 ## What is stored, and where
 
 - One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar and Nest permissions. Calendar events and Nest readings are only held in memory, never saved.
+- Up to 30 photos, resized on the phone, in the same container. The server removes location, time and camera details before saving. A removed photo stays recoverable to an administrator for about 30 days.
 - The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
 - Earlier versions are kept for 30 days as a backup.
 - The calendar and Nest permissions are encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, test } from 'node:test';
 import { readConfig } from '../config.mjs';
 import { savedFiles, stampWorker } from '../files.mjs';
+import { PhotoBlobs } from '../photos.mjs';
 import { stampPublic } from '../stamp.mjs';
 import { Client, startHub } from './helpers.mjs';
 
@@ -366,3 +367,52 @@ test('the server refuses to start with unsafe settings', async () => {
     assert.throws(() => readConfig({ ...good, ...change }), JSON.stringify(change));
   }
 });
+
+const jpeg = (...extra) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...extra, Buffer.from([0xff, 0xda, 0, 4, 1, 2, 9, 9, 0xff, 0xd9])]);
+const segment = (marker, content) => Buffer.concat([Buffer.from([0xff, marker, 0, content.length + 2]), Buffer.from(content)]);
+
+test('members add and remove photos, and only signed-in devices see them', stopAfter(async () => {
+  const alex = await signedIn();
+  const tv = await pairedTv(alex);
+  const upload = { full: jpeg(segment(0xe1, 'Exif GPS secret place')).toString('base64'), small: jpeg().toString('base64'), shape: 0.75 };
+
+  assert.equal((await new Client(hub).post('/api/photos/add', upload)).status, 401);
+  assert.equal((await tv.post('/api/photos/add', upload)).status, 403);
+  assert.equal((await alex.post('/api/photos/add', upload, { Origin: 'https://other.example' })).status, 403);
+  assert.equal((await alex.post('/api/photos/add', { ...upload, full: Buffer.from('<html>').toString('base64') })).status, 400);
+
+  const { status, body } = await alex.post('/api/photos/add', upload);
+  assert.equal(status, 200);
+  const [photo] = (await tv.get('/api/state')).body.photos;
+  assert.deepEqual(photo, { id: body.id, shape: 0.75 });
+
+  const address = `/photos/${photo.id}-full.jpg`;
+  assert.equal((await new Client(hub).fetch(address)).status, 401);
+  const seen = await tv.fetch(address);
+  assert.equal(seen.headers.get('content-type'), 'image/jpeg');
+  assert.equal(seen.headers.get('cache-control'), 'private, no-cache');
+  assert.deepEqual(Buffer.from(await seen.arrayBuffer()), jpeg(), 'the location is removed');
+  assert.equal((await tv.fetch(address, { headers: { 'If-None-Match': seen.headers.get('etag') } })).status, 304);
+  assert.equal((await tv.fetch('/photos/..%2fhousehold.json')).status, 404);
+
+  assert.equal((await tv.post('/api/photos/remove', { id: photo.id })).status, 403);
+  assert.equal((await alex.post('/api/photos/remove', { id: photo.id })).status, 200);
+  assert.equal((await tv.fetch(address)).status, 404);
+  assert.deepEqual((await tv.get('/api/state')).body.photos, []);
+}));
+
+test('photos in Azure sit beside the household record', stopAfter(async () => {
+  const calls = [];
+  const record = {
+    url: 'https://store.example/household/household.json',
+    call: async (method, headers, body, url) => {
+      calls.push(`${method} ${url}`);
+      return new Response('photo');
+    },
+  };
+  const blobs = new PhotoBlobs(record);
+  await blobs.write('a-full.jpg', Buffer.from('photo'));
+  assert.equal((await blobs.read('a-full.jpg')).toString(), 'photo');
+  await blobs.remove('a-full.jpg');
+  assert.deepEqual(calls, ['PUT', 'GET', 'DELETE'].map(method => `${method} https://store.example/household/photos/a-full.jpg`));
+}));

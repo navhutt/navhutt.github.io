@@ -62,8 +62,8 @@ export class BlobBackend {
     return `Bearer ${token}`;
   }
 
-  async call(method, headers = {}, body) {
-    return this.request(this.url, {
+  async call(method, headers = {}, body, url = this.url) {
+    return this.request(url, {
       method,
       body,
       headers: { ...headers, Authorization: await this.authorization(), 'x-ms-version': BLOB_API },

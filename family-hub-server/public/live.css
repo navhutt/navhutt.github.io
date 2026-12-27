@@ -7,5 +7,27 @@
 #signOut{margin-top:20px}
 #homeCard [hidden]{display:none}
 /* A paired TV can tick things off, but not add, remove or rename. The server enforces the same rule. */
-.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName,#homeCard,.smart-home-link){display:none!important}
+.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName,#homeCard,#photoCard,.smart-home-link){display:none!important}
 .hub-display #familyName,.hub-display [data-cal]{pointer-events:none;opacity:.6}
+
+/* Our photos: a theme made of the household's own pictures. live.js sets --photo. */
+html[data-theme="photos"]{color-scheme:dark;--bg:#1b2430;--paper:rgba(20,28,40,.84);--panel:rgba(52,66,86,.5);--event-bg:#33435a;--today-bg:rgba(112,44,104,.72);--control-bg:rgba(30,40,56,.94);--ink:#f7f8fb;--muted:#c3cedb;--line:#5c6d84;--green:#ff9ede;--mint:#4c3553;--theme-accent:#ff9ede;--shadow:0 10px 28px #0a0f1855;--scene-position:center 38%;--landscape:var(--photo,linear-gradient(160deg,#31496b,#1b2430))}
+html[data-theme="photos"] body{background-image:linear-gradient(180deg,rgba(12,18,28,.5) 0%,rgba(12,18,28,.3) 40%,rgba(12,18,28,.55) 100%),var(--landscape)}
+html[data-theme="photos"] :is(.card,.nav,.outdoor-panel){backdrop-filter:none;-webkit-backdrop-filter:none}
+.look-art[data-look="photos"]{background-image:linear-gradient(135deg,#d42aa8,#31496b)}
+.photo-frame{display:none}
+@media(min-aspect-ratio:1/1){
+html[data-theme="photos"][data-photo="tall"] .photo-frame{display:block;position:absolute;top:7vh;bottom:7vh;right:5vw;aspect-ratio:var(--photo-shape);background:var(--photo) center/cover;border-radius:2.2vh;box-shadow:0 3vh 9vh #000a}
+/* The blur is made once from the small copy, and kept still, so it costs a TV nothing. */
+html[data-theme="photos"][data-photo="tall"] .ambient-scene{inset:-6vh;background-image:var(--photo-small);filter:blur(4vh) brightness(.72) saturate(1.15);animation:none;will-change:auto}
+html[data-theme="photos"][data-photo="tall"] .ambient-verse{max-width:44vw}
+html[data-theme="photos"][data-photo="tall"] #ambient::before{background:linear-gradient(90deg,rgba(6,9,16,.6),transparent 60%)}
+}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin:14px 0}
+.photo-grid:empty{display:none}
+.photo-grid div{position:relative;aspect-ratio:1}
+.photo-grid img{width:100%;height:100%;object-fit:cover;border-radius:13px;background:var(--panel,#e9eae3)}
+.photo-grid .remove{position:absolute;top:5px;right:5px;width:32px;height:32px;padding:0;border-radius:50%;background:#10161ed9;color:#fff}
+.photo-add{display:inline-block;cursor:pointer}
+.photo-add:focus-within{outline:3px solid var(--theme-accent);outline-offset:3px}
+.photo-add input{position:absolute;width:1px;height:1px;opacity:0}

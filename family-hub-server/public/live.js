@@ -69,6 +69,7 @@ function show(){
   saveOnDevice();
   document.body.classList.toggle('hub-display',!isMember());
   showNest();
+  showPhotos();
   if(document.activeElement!==$('familyName'))$('familyName').value=data.name;
   const names=[...new Set([...(view?.people||[]),'Family'])],chosenName=$('eventSource').value;
   $('eventSource').innerHTML=names.map(name=>'<option>'+esc(name)+'</option>').join('');
@@ -93,7 +94,7 @@ async function exchange(){
       again=false;
       const batch=outbox.slice(0,200);
       const answer=batch.length?await send(batch):await request('/api/state?rev='+(view?.rev??''));
-      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest};keep();show()}
+      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest,photos:answer.photos};keep();show()}
       if(offline){offline=false;calendarKey=''}
       await followCalendar().catch(calendarFailed);
     }while(again||outbox.length);
@@ -233,6 +234,98 @@ $('nestForm').addEventListener('submit',event=>{
   location.assign('/auth/google?for=nest&project='+id);
 });
 $('nestDisconnect').onclick=()=>{if(confirm('Disconnect Nest for the whole household?'))act('/api/home/disconnect',{},'Nest disconnected')};
+
+/* ---- Our photos ---- */
+
+const PHOTO_MINUTES=15,photoUrl=(photo,size)=>'/photos/'+photo.id+'-'+size+'.jpg';
+themeNames.photos='Our photos';
+themeNotes.photos='Your own pictures, a new one every '+PHOTO_MINUTES+' minutes';
+sceneCredits.photos='Our photos';
+renderGallery();
+/* On a wide screen Art view shows an upright photo whole, beside the clock, over a blurred copy of itself. */
+const frame=document.createElement('div');
+frame.className='photo-frame';
+document.querySelector('.ambient-scene').after(frame);
+
+const photoCard=document.createElement('div');
+photoCard.className='card';
+photoCard.id='photoCard';
+photoCard.innerHTML='<h2>Our photos</h2><p class="muted">Pictures for the “Our photos” look. Only people and TVs signed in to your household can see them. Location and camera details are removed.</p><div class="photo-grid" id="photoGrid"></div><label class="smallbtn photo-add">Add photos<input id="photoInput" type="file" accept="image/*" multiple></label><p class="muted dim" id="photoStatus" role="status"></p>';
+document.querySelector('#settingsScreen .settings-grid').append(photoCard);
+
+let shownPhotos=null,photoSeen='';
+function showPhotos(){
+  const photos=view?.photos||[],key=photos.map(photo=>photo.id).join();
+  if(key!==shownPhotos){
+    shownPhotos=key;
+    $('photoGrid').innerHTML=photos.map(photo=>'<div><img loading="lazy" alt="Household photo" src="'+photoUrl(photo,'small')+'"><button type="button" class="remove" data-photo="'+esc(photo.id)+'" aria-label="Remove photo">×</button></div>').join('');
+    const cover=document.querySelector('[data-look="photos"]');
+    cover.style.backgroundImage=photos.length?'url("'+photoUrl(photos[0],'small')+'")':'';
+  }
+  turnPhoto();
+}
+/* Every device picks by the clock, so they all show the same photo. The next one is loaded before it is shown. */
+function turnPhoto(){
+  const photos=view?.photos||[],root=document.documentElement;
+  if(root.dataset.theme!=='photos')return;
+  const photo=photos[Math.floor(Date.now()/(PHOTO_MINUTES*60000))%photos.length];
+  if((photo?.id||'')===photoSeen)return;
+  photoSeen=photo?.id||'';
+  if(!photo){root.style.removeProperty('--photo');delete root.dataset.photo;return}
+  const picture=new Image(),url=photoUrl(photo,'full');
+  picture.onload=()=>{
+    if(photoSeen!==photo.id)return;
+    root.style.setProperty('--photo','url("'+url+'")');
+    root.style.setProperty('--photo-small','url("'+photoUrl(photo,'small')+'")');
+    root.style.setProperty('--photo-shape',photo.shape);
+    root.dataset.photo=photo.shape<1?'tall':'wide';
+  };
+  picture.onerror=()=>{if(photoSeen===photo.id)photoSeen=''};
+  picture.src=url;
+}
+new MutationObserver(turnPhoto).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+setInterval(turnPhoto,20000);
+
+/* Redraws the photo at screen size. That also leaves its hidden details, such as the place, behind. */
+function openPhoto(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader(),picture=new Image(),fail=()=>reject(Error('This device could not open '+file.name));
+    reader.onerror=picture.onerror=fail;
+    picture.onload=()=>resolve(picture);
+    reader.onload=()=>{picture.src=reader.result};
+    reader.readAsDataURL(file);
+  });
+}
+function drawPhoto(picture,longest,quality){
+  const scale=Math.min(1,longest/Math.max(picture.naturalWidth,picture.naturalHeight)),canvas=document.createElement('canvas');
+  canvas.width=Math.round(picture.naturalWidth*scale);canvas.height=Math.round(picture.naturalHeight*scale);
+  canvas.getContext('2d').drawImage(picture,0,0,canvas.width,canvas.height);
+  return canvas.toDataURL('image/jpeg',quality).split(',')[1];
+}
+$('photoInput').onchange=async()=>{
+  const chosenFiles=[...$('photoInput').files],problems=[];
+  let added=0;
+  $('photoInput').disabled=true;
+  for(const [i,file] of chosenFiles.entries()){
+    $('photoStatus').textContent='Adding photo '+(i+1)+' of '+chosenFiles.length+'…';
+    try{
+      const picture=await openPhoto(file);
+      let full=drawPhoto(picture,2200,.82);
+      if(full.length>3200000)full=drawPhoto(picture,1600,.75);
+      await request('/api/photos/add',{full,small:drawPhoto(picture,480,.72),shape:picture.naturalWidth/picture.naturalHeight});
+      added++;
+    }catch(error){problems.push(error.message)}
+  }
+  $('photoInput').value='';$('photoInput').disabled=false;
+  $('photoStatus').textContent=[added?added+(added===1?' photo':' photos')+' added. Choose “Our photos” under Choose a look.':'',...new Set(problems)].filter(Boolean).join(' ');
+  exchange();
+};
+$('photoGrid').onclick=event=>{
+  const id=event.target.closest('[data-photo]')?.dataset.photo;
+  if(id&&confirm('Remove this photo for the whole household?'))act('/api/photos/remove',{id},'Photo removed');
+};
+/* The page chose its look before it knew about this one. */
+if((new URLSearchParams(location.search).get('theme')||data.theme)==='photos')setTheme('photos',false);
 
 /* The private thermostat page replaces the link to the public demo. */
 applyHomeLink=()=>{$('smartHomeLink').href=$('artSmartHomeLink').href='/smart-home'};
