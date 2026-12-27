@@ -1,0 +1,24 @@
+/* Illustrated skies: First flight and Northern lights. Original artwork; moving parts are drawn in skies.js. */
+html[data-theme="flight"]{color-scheme:dark;--bg:#2b2748;--paper:rgba(38,31,62,.84);--panel:rgba(74,58,98,.55);--event-bg:#4c3d66;--today-bg:rgba(126,78,98,.72);--control-bg:rgba(54,44,82,.94);--ink:#fff6ec;--muted:#dccbdc;--line:#8a7199;--green:#ffc58a;--mint:#5d4468;--theme-accent:#ffc58a;--shadow:0 10px 28px #150f2a55;--scene-position:center 60%;--landscape:url("./scenes/flight.jpg")}
+html[data-theme="aurora"]{color-scheme:dark;--bg:#071722;--paper:rgba(9,29,42,.84);--panel:rgba(24,60,74,.55);--event-bg:#17404c;--today-bg:rgba(24,92,86,.72);--control-bg:rgba(13,41,54,.94);--ink:#effcf8;--muted:#b3d3d3;--line:#3f7480;--green:#7ff0c0;--mint:#17474a;--theme-accent:#7ff0c0;--shadow:0 10px 28px #02080d66;--scene-position:center 50%;--landscape:url("./scenes/aurora.jpg")}
+html[data-theme="flight"] body{background-image:linear-gradient(180deg,rgba(30,22,56,.42) 0%,rgba(30,20,52,.12) 34%,rgba(26,18,46,.5) 100%),var(--landscape)}
+html[data-theme="aurora"] body{background-image:linear-gradient(180deg,rgba(3,12,20,.3) 0%,rgba(3,14,22,.1) 40%,rgba(3,12,18,.5) 100%),var(--landscape)}
+/* Something is always moving behind these cards, and blurring it again for each frame is too much for a TV. */
+html:is([data-theme="flight"],[data-theme="aurora"]) :is(.card,.nav,.outdoor-panel){backdrop-filter:none;-webkit-backdrop-filter:none}
+
+.scene-life{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#ambient .scene-life{position:absolute}
+.glider{position:absolute;left:0;top:var(--top);width:var(--w);animation:gliderCross var(--time) linear infinite;animation-delay:var(--delay);will-change:transform}
+.glider svg{display:block;width:100%;overflow:visible;animation:gliderSway 9s ease-in-out infinite alternate;transform-origin:50% 20%}
+.glider.back{opacity:.8}
+.glider .prop{transform-box:fill-box;transform-origin:center;animation:gliderProp .5s linear infinite}
+@keyframes gliderCross{from{transform:translate3d(calc(-1.2*var(--w)),0,0)}to{transform:translate3d(105vw,var(--climb),0)}}
+@keyframes gliderSway{from{transform:translateY(-3%) rotate(-3.5deg)}to{transform:translateY(5%) rotate(3deg)}}
+@keyframes gliderProp{to{transform:rotate(360deg)}}
+.curtain{position:absolute;top:4%;height:58%;width:46vw;left:var(--left);opacity:.1;background:radial-gradient(ellipse at 50% 88%,rgba(98,255,190,.5),rgba(80,190,220,.16) 45%,transparent 70%);animation:curtainGlow var(--time) ease-in-out infinite alternate;animation-delay:var(--delay);will-change:transform,opacity}
+@keyframes curtainGlow{from{opacity:.08;transform:translate3d(-6vw,0,0) scaleY(.92)}to{opacity:.8;transform:translate3d(7vw,0,0) scaleY(1.06)}}
+.shooting{position:absolute;top:9%;left:70%;width:13vw;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);rotate:-24deg;opacity:0;animation:shoot 47s linear 12s infinite}
+@keyframes shoot{0%{opacity:0;transform:translateX(0)}.4%{opacity:1}2%,100%{opacity:0;transform:translateX(-44vw)}}
+@media(prefers-reduced-motion:reduce){.glider{left:62%;animation:none}.glider.back{left:30%}.glider svg,.glider .prop,.curtain{animation:none}.shooting{display:none}}
+/* On a phone the menu covers the sky, so the gliders fly in Art view only. */
+@media(max-width:680px){body>.scene-life{display:none}}

@@ -29,7 +29,7 @@ Plain HTML/CSS/JavaScript, no build step, third-party script loaded only on expl
 
 ## Visual themes
 
-The theme dropdown supports **Soft daylight**, **Midnight**, **Rocky Mountains**, **Yellowstone**, and **Cozy fire**. Theme preference is saved locally. Choose TV mode for the calendar, or Art view for a scenic photograph with a large clock and date. The art view is an ordinary browser display, not Samsung's native Art Mode. Fullscreen is requested only following a click; TV browser support varies, and a streaming device or HDMI-connected computer is a fallback.
+**Choose a look** opens a gallery of every theme. The photographic and plain themes are **Soft daylight**, **Midnight**, **Rocky Mountains**, **Yellowstone**, and **Cozy fire**. Theme preference is saved locally. Choose TV mode for the calendar, or Art view for a scenic photograph with a large clock and date. The art view is an ordinary browser display, not Samsung's native Art Mode. Fullscreen is requested only following a click; TV browser support varies, and a streaming device or HDMI-connected computer is a fallback.
 
 Direct launch examples:
 - https://navhutt.github.io/family-hub/?theme=rockies&view=tv
@@ -55,9 +55,10 @@ Version 0.4 adds Auto and Snowy Rockies. [Auto TV](https://navhutt.github.io/fam
 
 - Daytime snowfall or 32°F and colder: Snowy Rockies.
 - Daytime rain or thunderstorms: Midnight.
+- Fair skies above 32°F within 90 minutes after sunrise or before sunset: First flight.
 - Daytime clear and 65°F or warmer: Yellowstone.
 - Other daytime: Rocky Mountains.
-- Nighttime: Cozy Fire at 45°F or below or during snow/rain; Midnight on other nights.
+- Nighttime: Cozy Fire at 45°F or below or during snow/rain; Northern lights on other clear nights; Midnight otherwise.
 - Missing data: city-clock fallback with an explicit unavailable/loading status. Recent weather can be used for up to an hour. Manual themes preserve the chosen backdrop; v0.6 also allows live weather and automatic atmosphere effects in manual themes.
 
 New photograph: [Snow at Sprague Lake, Rocky Mountain National Park](https://commons.wikimedia.org/wiki/File:Sprague_Lake_in_Rocky_Mountain_National_Park_(31630771961).jpg), NPS / M. Reed, public domain. Locally bundled JPEG preview. 
@@ -79,3 +80,15 @@ Family Hub installs from the web, without the App Store: open https://navhutt.gi
 - **Skylight:** Family Hub does not connect to Skylight. With Skylight's Two-Way Sync on, events on a synced Google calendar can be read by Family Hub from Google. Chores, lists and meals are not covered.
 - In the installed app and in Samsung and LG TV browsers, sign-in is a full-page redirect that returns a short-lived token in the address. The app checks a one-time `state` value and removes the token from the address before use. Google discourages this direct flow, so a server-side code flow should replace it, which would also remove the hourly reconnect.
 - Tested in desktop Chromium with an iPhone-sized screen and simulated Google responses. **Not yet verified:** a real iPhone, a real TV, a real Google account and a real Skylight.
+
+## New skies and a cleaner interface (v0.12)
+
+- **First flight** is an original illustration: paramotors crossing a dawn sky above fog-filled valleys. It adds the surface wind and gusts to the weather panel. These are model numbers for the selected city, not a flight briefing, and the app never says whether it is safe to fly.
+- **Northern lights** is an original illustration of a lake at night with slowly moving color.
+- Files: `skies.css` and `skies.js` (themes and moving parts), `polish.css` (interface). Artwork is in `scenes/`, gallery previews in `scenes/thumbs/`.
+- On phones the four screens are in a tab bar at the bottom. Today's list dims what has passed and counts down to the next event.
+- A TV cannot scroll, so a busy week or long list folds into a "+3 more" line instead of running off the screen.
+- In Art view the picture drifts slowly and the buttons fade after seven quiet seconds. Motion stops when the device asks for reduced motion.
+- Headings use [Instrument Serif](https://github.com/Instrument/instrument-serif), bundled in `fonts/` under the SIL Open Font License.
+
+Try [First flight Art View](https://navhutt.github.io/family-hub/?theme=flight&view=art) and [Northern lights TV](https://navhutt.github.io/family-hub/?theme=aurora&view=tv).
