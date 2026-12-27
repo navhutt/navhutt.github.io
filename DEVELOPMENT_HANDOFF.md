@@ -18,6 +18,12 @@ Continue developing useful, original, device-independent family applications for
 - Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
 - Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
 
+## Portfolio home and agent demo
+
+- `index.html` with `assets/site.css` (shared look, light and dark), `assets/home.css` and `assets/home.mjs`. The small demo on the home page uses the same engine as `/agent-lab/`.
+- `agent-lab/`: a browser-only multi-agent demo on invented records. `engine.mjs` holds the logic, `data.mjs` the records, `evaluations.mjs` the cases that both the page and `node --test` run. Fixed rules stand in for the language model; keep saying so on the page.
+- `assets/family-hub.jpg`, `assets/home-control.jpg` and `assets/share.png` are screenshots; retake them after a visible redesign.
+
 ## Family Hub — v0.11
 
 Files:

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent demo | Joshua Nava</title><meta name="description" content="A multi-agent service desk you can question, break and test in the browser.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="lab.css"></head><body>
+<a class="skip" href="#ask">Skip to the demo</a>
+<div class="ground"><header class="wrap bar"><strong>Agent demo</strong><nav aria-label="Main" class="bar" style="padding:0"><a href="../">Joshua Nava</a><a href="#tests">Tests</a><a href="#limits">What is real here</a><a href="https://github.com/navhutt/navhutt.github.io/tree/main/agent-lab">Source</a></nav></header>
+<main>
+<div class="wrap intro stack"><h1>Question it. Break it. Test it.</h1><p class="soft">One orchestrator, five specialists and a few invented records. Ask something, watch who gets asked and why, then switch an agent off and ask again.</p></div>
+<div class="wrap lab">
+  <div class="talk"><div id="log" class="log" role="log" aria-label="Conversation" tabindex="0"></div>
+    <ul class="chips" id="asks" aria-label="Suggested questions"></ul>
+    <form id="ask"><label class="skip" for="box">Your question</label><input id="box" autocomplete="off" maxlength="300" placeholder="Ask about tickets, invoices, email, audit or policy"><button class="button main">Ask</button></form></div>
+  <div class="watch"><div class="map"><div class="hub" id="hub">Orchestrator</div><svg id="wires" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"></svg><ul id="agents"></ul></div>
+    <h2 class="h">What happened</h2><ol id="trace" class="trace" aria-live="polite"></ol></div>
+</div>
+</main></div>
+<section id="tests"><div class="wrap stack"><h2>The same questions, as tests</h2><p class="soft">Each case checks who was asked, what the answer must and must not say, and whether anything was saved. The list runs in your browser and in the repository’s test command.</p>
+<p><button class="button main" id="run"></button> <span id="score" role="status"></span></p><div id="results" class="results"></div></div></section>
+<section id="limits" class="notes"><div class="wrap stack"><h2>What is real here</h2>
+<div class="cols"><div class="stack"><h3>Real</h3><p>Routing, tool limits, the approval step, failure handling, the trace and the tests all run as code. Agents can’t save a ticket, because the only function that saves one is called by the Approve button.</p></div>
+<div class="stack"><h3>Simulated</h3><p>Fixed rules stand in for the language model, so the wording it understands is limited and every run is repeatable. All people, companies and records are invented. Nothing you type leaves the page.</p></div>
+<div class="stack"><h3>In Copilot Studio</h3><p>The orchestrator and specialists become connected agents, the tools become Power Automate workflows over Dataverse, and the policy library lives in SharePoint. That version is described in the <a href="https://github.com/navhutt/enterprise-copilot-studio">case study</a>.</p></div></div></div></section>
+<footer><div class="wrap"><a href="../">Joshua Nava</a> · All data on this page is fictional.</div></footer>
+<script type="module" src="lab.mjs"></script></body></html>
