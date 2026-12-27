@@ -154,4 +154,4 @@ html dialog,html:not([data-theme="light"]) dialog{background:var(--bg)}
 .look{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
 .timeline .time{width:74px}
 @media(min-width:1400px){.tv .timeline .time{width:calc(88*var(--u))}.tv .subtle:is(#prev,#next){padding:calc(8*var(--u)) calc(15*var(--u)) calc(10*var(--u))}}
-@media(max-width:680px){.cardhead h2{font-size:19px}#weekTitle{white-space:nowrap}#weekTitle+.muted{display:none}.cardhead{gap:6px}.cardhead .subtle{padding-left:10px;padding-right:10px}}
+@media(max-width:680px){.cardhead h2{font-size:19px}#weekTitle{white-space:nowrap}#weekTitle+.muted{display:none}.cardhead{gap:6px}.cardhead .subtle:is(button){padding-left:9px;padding-right:9px}.cardhead :is(#prev,#next).subtle{padding:7px 12px 9px}.cardhead .actions{flex-wrap:nowrap;gap:4px}}
