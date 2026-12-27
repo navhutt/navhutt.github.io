@@ -1,10 +1,13 @@
-/* Offline support for the app's own files. Google and weather requests are never handled or stored here. */
-const CACHE = 'family-hub-v0.10';
+/* Keeps a copy of the app's own files, so it opens at once, even offline. Google and weather requests are never handled or stored here. */
+// Named after the files' contents. After changing any of them, run `npm run stamp` in family-hub-server, or phones keep the old copy.
+const CACHE = 'family-hub-6fe5e251388a';
 const PAGE = './index.html';
-const FILES = [PAGE, './themes.css?v=2', './weather-themes.css?v=1', './atmosphere.css?v=2', './app.css?v=2', './pebble.css?v=1', './pebble.js?v=1', './manifest.webmanifest', './icons/icon-192.png'];
+const FILES = [PAGE, './themes.css?v=3', './weather-themes.css?v=2', './atmosphere.css?v=3', './app.css?v=2', './pebble.css?v=1', './pebble.js?v=1', './manifest.webmanifest', './icons/icon-192.png', './scenes/snow.jpg', './scenes/rockies.jpg', './scenes/yellowstone.jpg', './scenes/fire.jpg'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  // "reload" skips the browser's own cache, which could still hold files from the previous release.
+  const fresh = FILES.map(file => new Request(file, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -13,20 +16,25 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()));
 });
 
-/* Network first, so a new release shows up on the next open; the saved copy is used only when offline. */
+/* Saved copy first, so opening never waits for the network. The browser checks this file for changes on each open,
+   and a new release is saved in the background for the open after that. */
 async function respond(request) {
   const cache = await caches.open(CACHE);
-  // One fixed key for the page: its address can briefly carry a Google sign-in answer, which must not be stored.
   const page = request.mode === 'navigate';
   const path = new URL(request.url).pathname;
   const isApp = path.endsWith('/') || path.endsWith('/index.html');
-  const key = page ? PAGE : request;
+  if (!page || isApp) {
+    // One fixed key for the page: its address can briefly carry a Google sign-in answer, which must not be stored.
+    const saved = await cache.match(page ? PAGE : request);
+    if (saved) return saved;
+  }
   try {
     const response = await fetch(request);
-    if (response.ok && (!page || isApp)) await cache.put(key, response.clone());
+    // Signing out removes the saved page. Put it back once the server gives it out again.
+    if (page && isApp && response.ok) await cache.put(PAGE, response.clone());
     return response;
   } catch (error) {
-    const saved = await cache.match(key);
+    const saved = page && await cache.match(PAGE);
     if (saved) return saved;
     throw error;
   }

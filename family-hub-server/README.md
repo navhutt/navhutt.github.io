@@ -67,6 +67,7 @@ Run a single instance: pairing codes, limits and cached events are kept in memor
 
 ```sh
 npm test
+npm run stamp # after changing a file in ../family-hub that sw.js lists
 ```
 
 To run it locally, set `HUB_ORIGIN=http://127.0.0.1:8080`, `HUB_MEMBERS`, `HUB_SECRET` (32 or more characters), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then `npm start`. Data goes to `.data/`, which Git ignores.

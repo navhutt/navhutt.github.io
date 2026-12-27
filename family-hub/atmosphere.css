@@ -14,6 +14,8 @@ body{isolation:isolate}
 #appShell{position:relative;z-index:1}
 .card{border-radius:23px;border:1px solid var(--line);box-shadow:0 10px 34px #0c121c28, inset 0 1px 0 #ffffff1c}
 @supports (backdrop-filter:blur(6px)){html:not([data-theme="light"]) .card,html:not([data-theme="light"]) .nav,.outdoor-panel{backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur))}}
+/* Blurring behind every card again for each frame of falling snow or rain is too much for a TV. */
+#dashboardEffects:is([data-kind="snow"],[data-kind="rain"])~#appShell :is(.card,.nav,.outdoor-panel){backdrop-filter:none;-webkit-backdrop-filter:none}
 html:not([data-theme="light"]) .card{background:var(--paper)}
 html[data-theme="light"] .card{background:rgba(255,253,246,.88)}
 html:not([data-theme="light"]) .day{background:var(--panel);border-color:var(--line)}

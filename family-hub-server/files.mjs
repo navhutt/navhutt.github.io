@@ -7,9 +7,11 @@ import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
 const compress = promisify(gzip);
+const CACHE_NAME = /const CACHE = '[^']*'/;
 const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
+  '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
@@ -33,9 +35,24 @@ export function privatePage(html) {
   );
 }
 
-/** Adds the private files to the app's offline copy. Without them, an offline reopen would show the public demo. */
+/** Adds the private files to the app's saved copy. Without them, a reopen would show the public demo. */
 export function privateWorker(source) {
   return replaceOnce(source, 'const FILES = [PAGE,', "const FILES = [PAGE, './live.js', './live.css',");
+}
+
+/** The files the worker saves, by their address on the server. */
+export function savedFiles(worker) {
+  const list = worker.match(/const FILES = \[([^\]]*)\]/)?.[1];
+  if (!list) throw Error('Family Hub changed: FILES not found in sw.js');
+  return ['/index.html', ...[...list.matchAll(/'\.(\/[^'?]*)[^']*'/g)].map(([, name]) => name)];
+}
+
+/** Names the saved copy after its contents, so phones fetch a new copy exactly when something in it changed. */
+export function stampWorker(worker, read) {
+  const hash = createHash('sha256').update(worker.replace(CACHE_NAME, ''));
+  for (const name of savedFiles(worker)) hash.update(name).update(read(name));
+  if (!CACHE_NAME.test(worker)) throw Error('Family Hub changed: CACHE not found in sw.js');
+  return worker.replace(CACHE_NAME, `const CACHE = 'family-hub-${hash.digest('hex').slice(0, 12)}'`);
 }
 
 /** Turns the Home Control demo into the household's thermostat page. */
@@ -60,7 +77,7 @@ async function asset(body, type) {
   const content = Buffer.from(body);
   return {
     content,
-    zipped: type === 'image/png' ? null : await compress(content),
+    zipped: type.startsWith('image/') ? null : await compress(content),
     type,
     etag: `"${createHash('sha256').update(content).digest('base64url').slice(0, 27)}"`,
   };
@@ -89,6 +106,8 @@ export async function loadFiles(appDir) {
   const page = await readPage(path.join(appDir, 'index.html'), privatePage);
   const homePage = await readPage(fileURLToPath(new URL('../smart-home/index.html', import.meta.url)), privateHomePage);
   files.delete('/index.html');
-  files.set('/sw.js', await asset(privateWorker(await readFile(path.join(appDir, 'sw.js'), 'utf8')), TYPES['.js']));
+  const worker = privateWorker(await readFile(path.join(appDir, 'sw.js'), 'utf8'));
+  const read = name => (name === '/index.html' ? page : files.get(name)).content;
+  files.set('/sw.js', await asset(stampWorker(worker, read), TYPES['.js']));
   return { files, page, homePage };
 }
