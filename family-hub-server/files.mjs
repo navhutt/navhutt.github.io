@@ -15,6 +15,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
 };
 
 function replaceOnce(source, pattern, replacement) {
@@ -77,7 +78,7 @@ async function asset(body, type) {
   const content = Buffer.from(body);
   return {
     content,
-    zipped: type.startsWith('image/') ? null : await compress(content),
+    zipped: /^(image|font)\//.test(type) ? null : await compress(content),
     type,
     etag: `"${createHash('sha256').update(content).digest('base64url').slice(0, 27)}"`,
   };

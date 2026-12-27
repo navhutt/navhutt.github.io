@@ -18,13 +18,15 @@ Continue developing useful, original, device-independent family applications for
 - Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
 - Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
 
-## Family Hub — v0.11
+## Family Hub — v0.12
 
 Files:
 - `family-hub/index.html`: single-page, framework-free HTML/CSS/JS app. Weekly calendar overlays and day timeline, sample events, local event creation, chores, groceries, dinner, baby-care timestamp journal, privacy display mask and TV fullscreen mode. Browser localStorage key `jnai-family-hub-v1` stores demo preferences and manually entered records; no real calendar data is committed.
 - `family-hub/themes.css`: five original visual palettes with bundled public-domain/CC0 photographic previews in `family-hub/scenes/`.
 - `family-hub/weather-themes.css`: Snowy Rockies and weather display styles.
 - `family-hub/atmosphere.css`: translucent cards, warm walnut Midnight theme, rain/snow CSS motion behind cards, reduced-motion support.
+- `family-hub/skies.css`, `skies.js`: First flight and Northern lights, two original illustrated themes and their moving parts.
+- `family-hub/polish.css`: icons, type, theme gallery, phone tab bar, Art view and TV details. Loaded last.
 - `family-hub/README.md`: setup, attribution and limitations.
 
 Implemented: Auto theme uses city-level Open-Meteo forecast data (no GPS); daylight transitions use returned sunrise/sunset. Weather is now available with manual themes, including temperature/feels-like/high/low. CSS particle effects controlled by actual conditions or manual snow/rain/off preferences; decorative animation, not a weather forecast. Art View shows clock, Bible verse and weather. Daily/hourly/off scripture uses 14 public-domain WEB verses. Smart Home navigation links to public demo or optional user-supplied private HTTPS origin (no credentials, paths or query parameters).

@@ -1,10 +1,10 @@
-/* Pebble: a small visitor. See pebble.js. */
-.pebble{--p:max(76px,10vh);position:fixed;bottom:0;right:max(14px,2.5vw);z-index:21;width:calc(var(--p)*1.25);height:var(--p);pointer-events:none}
+/* Small visitors. See pebble.js. */
+.pebble{--p:max(76px,10vh);position:fixed;bottom:var(--dock,0px);right:max(14px,2.5vw);z-index:21;width:calc(var(--p)*1.25);height:var(--p);pointer-events:none}
 .pebble[data-side="left"]{right:auto;left:max(14px,2.5vw)}
 .pebble svg{display:block;width:100%;height:100%;overflow:visible;transform:translateY(110%);animation:pebbleSneak var(--stay) ease-in-out both}
 .pebble[data-side="left"] svg{scale:-1 1}
 .pebble .wave{transform-box:fill-box;transform-origin:0% 100%;animation:pebbleWave .5s ease-in-out 4s 8 alternate}
-.pebble p{position:absolute;right:20%;bottom:108%;margin:0;padding:.55em .9em;width:max-content;max-width:min(66vw,20em);border-radius:1.1em 1.1em .2em 1.1em;background:#fff8ea;color:#33261c;border:1px solid #c9a57a;box-shadow:0 6px 20px #0004;font-size:max(15px,2vh);line-height:1.35;font-weight:600;opacity:0;animation:pebbleSay calc(var(--stay) - 5s) ease 3.8s both}
+:is(.pebble,.charlie) p{position:absolute;right:20%;bottom:108%;margin:0;padding:.55em .9em;width:max-content;max-width:min(66vw,20em);border-radius:1.1em 1.1em .2em 1.1em;background:#fff8ea;color:#33261c;border:1px solid #c9a57a;box-shadow:0 6px 20px #0004;font-size:max(15px,2vh);line-height:1.35;font-weight:600;opacity:0;animation:pebbleSay calc(var(--stay) - 5s) ease 3.8s both}
 .pebble[data-side="left"] p{right:auto;left:20%;border-radius:1.1em 1.1em 1.1em .2em}
 .pebble p span{color:#a8642a;margin-right:.35em}
 /* Peek over the edge, duck, then come all the way up. */
@@ -14,3 +14,37 @@
 @keyframes pebbleSay{0%{opacity:0;transform:translateY(8px)}6%,94%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes pebbleWave{from{transform:rotate(-8deg)}to{transform:rotate(16deg)}}
 @media(prefers-reduced-motion:reduce){.pebble svg,.pebble.shy svg{transform:none;animation:pebbleFade var(--stay) ease both}.pebble .wave{animation:none}@keyframes pebbleFade{0%,100%{opacity:0}10%,90%{opacity:1}}}
+
+.charlie{--p:max(92px,14vh);position:fixed;bottom:var(--dock,0px);right:0;z-index:21;width:calc(var(--p)*1.42);height:var(--p);pointer-events:none;animation:charlieWalk var(--stay) linear both}
+.charlie svg{display:block;width:100%;height:100%;overflow:visible;animation:charlieTurn var(--stay) steps(1) both}
+.charlie .leg{transform-box:fill-box;transform-origin:50% 0;animation:charlieStep .7s ease-in-out 12 alternate}
+.charlie .leg.b{animation-name:charlieStepB}
+.charlie .tail{transform-box:fill-box;transform-origin:0 0;animation:charlieTail .8s ease-in-out infinite alternate}
+.charlie p{right:52%;animation:pebbleSay 7s ease 5.200s both}
+@keyframes charlieWalk{0%{transform:translateX(105%)}30%,74%{transform:translateX(-12%)}100%{transform:translateX(105%)}}
+@keyframes charlieTurn{0%{transform:none}74%,100%{transform:scaleX(-1)}}
+@keyframes charlieStep{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+@keyframes charlieStepB{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+@keyframes charlieTail{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+.dangler{--d:max(58px,9vh);position:fixed;inset:0;overflow:hidden;z-index:22;pointer-events:none}
+.dangler .drop{position:absolute;top:0;left:34%;width:var(--d);height:calc(24vh + var(--d));transform-origin:50% 0;animation:danglerDrop var(--stay) ease-in-out both}
+.dangler .drop i{position:absolute;left:50%;top:-30vh;bottom:calc(var(--d)*.6);width:1.5px;background:#d9d2ee;box-shadow:0 0 2px #0008}
+.dangler .drop svg{position:absolute;bottom:0;left:0;width:100%;height:var(--d);overflow:visible;transform-origin:50% 0;animation:danglerSway 1.300s ease-in-out infinite alternate}
+.dangler .pupils{animation:danglerEyes .9s ease-in-out infinite alternate}
+.dangler .legs{transform-box:fill-box;transform-origin:center;animation:danglerLegs .35s ease-in-out infinite alternate}
+.dangler.caught .drop{animation:danglerFlee 2.600s ease-in both}
+.dangler.caught .legs{animation-duration:.08s}
+.hero-help{position:absolute;top:calc(24vh - var(--d)*.75);left:calc(34% + var(--d)*1.9);width:calc(var(--d)*2.55);animation:heroHelp 4.500s cubic-bezier(.2,.8,.3,1) both}
+.hero-help>svg{display:block;width:100%;overflow:visible}
+.hero-help .cape,.hero-help .hair{transform-box:fill-box;transform-origin:0 30%;animation:danglerSway .4s ease-in-out infinite alternate}
+.flame{position:absolute;right:84%;top:44%;width:calc(var(--d)*1.35);height:calc(var(--d)*.75);transform-origin:100% 50%;animation:flameBurst 1.700s ease .8s both}
+.flame svg{width:100%;height:100%;animation:flameFlicker .09s linear infinite alternate}
+@keyframes danglerDrop{0%{transform:translateY(-105%)}16%{transform:translateY(-55%)}22%{transform:translateY(-62%)}36%,42%{transform:none}48%{transform:translateY(-6%)}54%,82%{transform:none}100%{transform:translateY(-110%)}}
+@keyframes danglerFlee{0%,45%{transform:none}56%{transform:translateY(5%)}80%,100%{transform:translateY(-115%)}}
+@keyframes danglerSway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes danglerEyes{from{transform:translate(-4px,-3px)}to{transform:translate(4px,2px)}}
+@keyframes danglerLegs{from{transform:scaleY(.94)}to{transform:scaleY(1.05)}}
+@keyframes heroHelp{0%{transform:translateX(90vw) rotate(8deg)}18%,76%{transform:none}100%{transform:translate(90vw,-6vh) rotate(-8deg)}}
+@keyframes flameBurst{0%{opacity:0;transform:scale(.1,.4)}14%,80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.3,.5)}}
+@keyframes flameFlicker{from{transform:scaleY(.86)}to{transform:scaleY(1.14)}}
+@media(prefers-reduced-motion:reduce){.charlie{animation:pebbleFade var(--stay) ease both}.charlie :is(svg,.leg,.tail){animation:none}.dangler{display:none}}
