@@ -1,0 +1,49 @@
+@font-face{font-family:"Bricolage Grotesque";src:url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+
+/* Morning. The dusk palette below follows the visitor's system setting. */
+:root{
+  color-scheme:light dark;
+  --bg:#f3f6f7;--panel:#fff;--sunk:#e6ecef;--line:#cbd6dc;--ink:#14283a;--soft:#4a6173;
+  --wing:#b9410f;--wing-fill:#e4602c;--ok:#1c6e4a;--bad:#a92f2f;
+  --sky-1:#7da9c8;--sky-2:#c4d9e2;--sky-3:#f7dcbc;--sun:#fff4dc;
+  --ridge-1:#a3b8c3;--ridge-2:#6f8c9d;--ridge-3:#406074;--ground:#1b3344;
+  --on-ground:#e8eff2;--on-ground-soft:#a9bfcb;--ground-panel:#254152;--ground-line:#3b5a6c;--glow:#ffa37a;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1b27;--panel:#182936;--sunk:#0b151f;--line:#2f4555;--ink:#e6eef2;--soft:#a3b6c2;
+  --wing:#ff9b70;--wing-fill:#f0743f;--ok:#7fd3a8;--bad:#ff9c94;
+  --sky-1:#101f35;--sky-2:#3b4a68;--sky-3:#d08262;--sun:#ffd1a3;
+  --ridge-1:#5b5f78;--ridge-2:#3c4a61;--ridge-3:#243a4d;--ground:#13242f;
+  --ground-panel:#1c3341;--ground-line:#34505f;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.6 var(--body)}
+h1,h2,h3{font-family:var(--display);line-height:1.12;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:650}
+h3{font-size:1.3rem;font-weight:650}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+a{color:var(--wing);text-underline-offset:.2em}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--wing-fill);outline-offset:3px;border-radius:4px}
+button,input{font:inherit;color:inherit}
+.wrap{width:min(1160px,100% - 2.5rem);margin-inline:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;z-index:9;background:var(--panel);padding:.6rem 1rem}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;align-items:center;padding-block:1.1rem}
+.bar strong{font-family:var(--display);font-size:1.1rem;margin-right:auto}
+.bar a{color:inherit;text-decoration:none;padding:.35rem 0}.bar a:hover{text-decoration:underline}
+.button{display:inline-block;border:1.5px solid currentColor;border-radius:999px;padding:.6rem 1.25rem;font-weight:600;text-decoration:none;background:none;cursor:pointer}
+.button.main{background:var(--wing-fill);border-color:var(--wing-fill);color:#1a0d06}
+.button:hover{filter:brightness(1.08)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;padding:0;margin:0;list-style:none}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.45rem .95rem;cursor:pointer;text-align:left;font-size:.95rem}
+.chip:hover{border-color:var(--wing-fill)}
+.soft{color:var(--soft)}.small{font-size:.92rem}
+.stack{display:grid;gap:1rem}
+section{padding-block:clamp(3rem,8vw,5.5rem)}
+footer{padding-block:2.5rem;border-top:1px solid var(--line);color:var(--soft)}
+.ground{background:var(--ground);color:var(--on-ground)}
+.ground .soft{color:var(--on-ground-soft)}.ground a:not(.button){color:var(--glow)}
+.ground .chip{background:var(--ground-panel);border-color:var(--ground-line)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
