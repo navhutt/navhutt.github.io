@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, test } from 'node:test';
 import { readConfig } from '../config.mjs';
+import { savedFiles, stampWorker } from '../files.mjs';
+import { stampPublic } from '../stamp.mjs';
 import { Client, startHub } from './helpers.mjs';
 
 const ALEX = { email: 'alex@example.com', given_name: 'Alex' };
@@ -302,6 +304,24 @@ test('the app page allows only its own scripts, and files outside the app are no
   for (const path of ['/README.md', '/../family-hub-server/app.mjs', '/%2e%2e/family-hub-server/config.mjs', '/.data/household.json']) {
     assert.equal((await alex.fetch(path)).status, 404, path);
   }
+}));
+
+test('the saved copy of the app is complete, and gets a new name when a file changes', stopAfter(async () => {
+  const worker = await (await fetch(`${hub.origin}/sw.js`)).text();
+  const alex = await signedIn();
+  for (const name of savedFiles(worker)) assert.equal((await alex.fetch(name)).status, 200, name);
+  const html = await (await alex.fetch('/')).text();
+  const listed = [...html.matchAll(/(?:rel="stylesheet" href|script src)="([^"]+)"/g)].map(([, name]) => name);
+  assert.ok(listed.length > 5);
+  for (const name of listed) assert.ok(worker.includes(`'${name}'`), `${name} is missing from sw.js`);
+  const name = read => stampWorker(worker, read).match(/const CACHE = '(.*?)'/)[1];
+  assert.equal(name(() => 'same'), name(() => 'same'));
+  assert.notEqual(name(() => 'same'), name(file => (file === '/app.css' ? 'changed' : 'same')));
+}));
+
+test('the public app’s saved copy is stamped', stopAfter(async () => {
+  const { current, stamped } = stampPublic();
+  assert.equal(current, stamped, 'Run "npm run stamp" and commit family-hub/sw.js, or phones keep the old version');
 }));
 
 test('the page still runs its scripts when Git for Windows packaged it with Windows line endings', async () => {

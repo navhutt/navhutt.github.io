@@ -37,7 +37,7 @@ Direct launch examples:
 - https://navhutt.github.io/family-hub/?theme=fire&view=art
 - https://navhutt.github.io/family-hub/?theme=dark&view=tv
 
-Scenic photographs are locally embedded JPEG previews, with CSS color overlays and cover cropping. No third-party image service is contacted.
+Scenic photographs are JPEG previews in `scenes/`, with CSS color overlays and cover cropping. No third-party image service is contacted.
 
 - [Lake Haiyaha / Hallett Peak, Rocky Mountain National Park](https://commons.wikimedia.org/wiki/File:Rocky_Mountain_National_Park_lake_reflection.jpg) — National Park Service; public domain.
 - [Grand Prismatic Spring, Yellowstone](https://commons.wikimedia.org/wiki/File:National_Park_(43667620714).jpg) — Ryan Stubblebine / NPS Natural Resources; public domain.
@@ -72,8 +72,9 @@ Try [Snowfall TV](https://navhutt.github.io/family-hub/?theme=snow&view=tv), [Wa
 
 Family Hub installs from the web, without the App Store: open https://navhutt.github.io/family-hub/ in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen with its own icon and opens offline with the last saved version of the app. Live calendars and weather still need a connection.
 
-- Files: `manifest.webmanifest`, `sw.js` (network first, own files only), `app.css` and `icons/`.
-- When a cached file's `?v=` number changes in `index.html`, change it in `sw.js` too and raise the cache name.
+- Files: `manifest.webmanifest`, `sw.js` (saved copy first, own files only), `app.css` and `icons/`.
+- The app opens from its saved copy without waiting for the network. A new release downloads in the background and shows at the next open.
+- After changing any file listed in `sw.js`, run `npm run stamp` in `family-hub-server`. It renames the saved copy, which is what tells phones there is a new version. When a `?v=` number changes in `index.html`, change it in `sw.js` too.
 - Each person signs in on their own phone. Chores, meals, shopping and care entries stay on that phone until a private backend exists.
 - **Skylight:** Family Hub does not connect to Skylight. With Skylight's Two-Way Sync on, events on a synced Google calendar can be read by Family Hub from Google. Chores, lists and meals are not covered.
 - In the installed app and in Samsung and LG TV browsers, sign-in is a full-page redirect that returns a short-lived token in the address. The app checks a one-time `state` value and removes the token from the address before use. Google discourages this direct flow, so a server-side code flow should replace it, which would also remove the hourly reconnect.

@@ -18,11 +18,11 @@ Continue developing useful, original, device-independent family applications for
 - Additional public engineering demos: https://github.com/navhutt/jnai-agent-factory and https://github.com/navhutt/enterprise-copilot-studio (do not mix real personal data into these).
 - Latest atmosphere app commit: 08e4d07169311b77dc5a06e8ba5aa7065c1b3fa6. Always fetch the current branch and inspect before editing; do not assume this checkpoint is latest.
 
-## Family Hub — v0.10
+## Family Hub — v0.11
 
 Files:
 - `family-hub/index.html`: single-page, framework-free HTML/CSS/JS app. Weekly calendar overlays and day timeline, sample events, local event creation, chores, groceries, dinner, baby-care timestamp journal, privacy display mask and TV fullscreen mode. Browser localStorage key `jnai-family-hub-v1` stores demo preferences and manually entered records; no real calendar data is committed.
-- `family-hub/themes.css`: five original visual palettes with bundled public-domain/CC0 photographic previews. Large CSS data URIs; avoid fetching the entire file just to alter small rules. 
+- `family-hub/themes.css`: five original visual palettes with bundled public-domain/CC0 photographic previews in `family-hub/scenes/`.
 - `family-hub/weather-themes.css`: Snowy Rockies and weather display styles.
 - `family-hub/atmosphere.css`: translucent cards, warm walnut Midnight theme, rain/snow CSS motion behind cards, reduced-motion support.
 - `family-hub/README.md`: setup, attribution and limitations.
@@ -35,9 +35,11 @@ Preview: https://navhutt.github.io/family-hub/?theme=snow&view=tv ; https://navh
 
 iPhone (v0.7): installable from Safari through `manifest.webmanifest`, `sw.js`, `app.css` and `icons/`. The installed app signs in to Google by redirect; browsers keep the Google popup. The owner's public client ID is set as `GOOGLE_CLIENT_ID` in `index.html`. Tested only with simulated Google responses, not on a real iPhone or account. Skylight is reached only through Google Calendar (Skylight Two-Way Sync). See `family-hub/README.md`.
 
-Date and layout (v0.8): the calendar moves to the new day at midnight, TV view is sized with `--u` in `atmosphere.css` so 1080p and 4K match, and the phone week opens on the chosen day. When a stylesheet's `?v=` number changes in `index.html`, change it in `sw.js` too and raise the cache name there.
+Date and layout (v0.8): the calendar moves to the new day at midnight, TV view is sized with `--u` in `atmosphere.css` so 1080p and 4K match, and the phone week opens on the chosen day. When a stylesheet's `?v=` number changes in `index.html`, change it in `sw.js` too.
 
 Baby log (v0.10): one tap records a feed or a diaper change, and `renderBaby` shows the last of each and the next feed window (`FEED_FROM`, `FEED_BY`). There is no Nap button any more, but older Nap entries stay in the history and the private server still accepts them.
+
+Speed (v0.11): the app opens from its saved copy instead of waiting for the network, which matters most when the free Azure plan has put the private server to sleep. A new release shows at the second open. **After changing any file listed in `sw.js`, run `npm run stamp` in `family-hub-server`**, or phones keep the old version; `npm test` checks this for the public app, and the private server does it by itself. Card blur is off while snow or rain falls.
 
 Easter egg (v0.9): `pebble.js` and `pebble.css` bring in a small visitor a few times a day. It is meant to stay a surprise, so keep it out of the app's visible text and the user README. The comments in `pebble.js` say how to call it.
 
@@ -59,7 +61,7 @@ Verification: four Node tests passed, plus local HTTP tests for authentication, 
 
 ## Prioritized next steps
 
-1. User review of v0.8 on the actual Frame TV, including live weather and snow performance (card blur is the main cost). A day with more events than fit still makes the TV page taller than the screen; decide how to shorten it. Snow is nearly invisible in the Soft daylight theme.
+1. User review of v0.8 on the actual Frame TV, including live weather and snow performance (card blur was the main cost and is now off during snow and rain). A day with more events than fit still makes the TV page taller than the screen; decide how to shorten it. Snow is nearly invisible in the Soft daylight theme.
 2. Google Calendar authorization setup: select three relevant shared calendars; validate live read-only polling across dates and time zones. Deploy the private server above, then verify it with real accounts, phones and the TV.
 3. For Home Control, obtain owner approval for Google Device Access registration and payment, then deploy private backend through HTTPS; configure secrets using host secret manager. Move it behind the private Family Hub server's sign-in and roles instead of Basic authentication, then test live thermostat read and camera playback safely.
 4. Add shared grocery/task/meal/baby-care workflows with permission boundaries, audit metadata, no sensitive medical information on public displays.

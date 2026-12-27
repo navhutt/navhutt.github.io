@@ -5,7 +5,7 @@
 (() => {
 const STORE='family-hub-live',LISTS=['tasks','shopping','events','logs'],VALUES=['meal','name'],EVERY=15000,PATIENCE=30000;
 const blank=()=>({tasks:[],shopping:[],events:[],logs:[],meal:'',name:''});
-let view=null,outbox=[],shadow,working=false,again=false,offline=false,calendarReady=false,calendarKey='';
+let view=null,outbox=[],shadow,earlyCalendars=null,working=false,again=false,offline=false,calendarReady=false,calendarKey='';
 try{const saved=JSON.parse(localStorage.getItem(STORE));view=saved?.view||null;outbox=Array.isArray(saved?.outbox)?saved.outbox:[]}catch{}
 
 const isMember=()=>view?.me.role!=='display';
@@ -157,7 +157,9 @@ async function followCalendar(){
     calendarKey=key;calendarReady=false;live=[];calList=[];chosen.clear();$('calendars').innerHTML='';
     status(calendar?'Google Calendar needs reconnecting':'Family lists are shared',calendar?'Use a signed-in phone':'Google Calendar is not connected yet');
   }else{
-    const {items}=await request('/api/calendars');
+    const early=earlyCalendars;
+    earlyCalendars=null;
+    const {items}=await early||await request('/api/calendars');
     calendarKey=key;calendarReady=true;accessToken='server';expires=Infinity;
     calList=items;chosen=new Set(items.filter(item=>item.selected).map(item=>item.id));
     $('calendars').innerHTML=items.map(item=>'<label class="calcheck"><input type="checkbox" data-cal="'+esc(item.id)+'" '+(item.selected?'checked':'')+'> '+esc(item.summary)+'</label>').join('');
@@ -239,10 +241,12 @@ $('smartHomeUrl').closest('.field').hidden=true;
 $('saveSmartHome').hidden=true;
 
 /* Leaves theme and weather choices on the device, but none of the family's records. */
-function forgetHousehold(){
+async function forgetHousehold(){
   try{localStorage.removeItem(STORE)}catch{}
   Object.assign(data,blank());
   saveOnDevice();
+  /* Otherwise the saved page would open again instead of the server's sign-in page. */
+  try{for(const name of await caches.keys())await (await caches.open(name)).delete('./index.html')}catch{}
   location.replace('/');
 }
 $('signOut').onclick=async()=>{
@@ -260,6 +264,8 @@ live=[];
 show();
 status('Connecting to your family server');
 updateSignIn();
+/* Asks for the calendar list alongside the first exchange, instead of after it. */
+if(view?.calendar&&!view.calendar.needsReconnect)earlyCalendars=request('/api/calendars').catch(()=>null);
 const address=new URL(location.href);
 if(address.searchParams.get('calendar')==='refused'){
   address.searchParams.delete('calendar');
