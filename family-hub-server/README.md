@@ -8,6 +8,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 - **Calendar that stays connected:** one person connects Google Calendar once, read-only, and every device sees the chosen calendars.
 
 - **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
+- **Bills from email (optional):** a member connects one Gmail account, read-only, under Settings. Each bill becomes a to-do, and shows on the calendar when the email gives a due date. See [Bill emails](#bill-emails).
 - **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
 
 It has no npm dependencies.
@@ -52,12 +53,24 @@ If Azure refuses the free plan for your subscription, use `basic`, or try anothe
 
 ## What is stored, and where
 
-- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar and Nest permissions. Calendar events and Nest readings are only held in memory, never saved.
+- One JSON document in your own Azure storage account: lists, care entries, app events, device sessions, and the Google Calendar, Gmail and Nest permissions. Calendar events and Nest readings are only held in memory, never saved.
 - Up to 30 photos, resized on the phone, in the same container. The server removes location, time and camera details before saving. A removed photo stays recoverable to an administrator for about 30 days.
 - The storage account has no public access and no usable keys. Only the web app's own identity can open it, plus anyone you make an Azure administrator.
 - Earlier versions are kept for 30 days as a backup.
-- The calendar and Nest permissions are encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
+- The calendar, Gmail and Nest permissions are encrypted with `HUB_SECRET`. Session tokens are stored only as fingerprints.
 - Each device keeps a copy of the lists so it works offline. Signing out, or being removed under **Settings, Devices**, clears it the next time that device connects.
+
+## Bill emails
+
+1. Turn on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in the same Google Cloud project.
+2. In Family Hub, open **Settings**, **Bills from email**, and choose **Connect Gmail**. Pick the account that receives the bills. Google warns that the app is unverified, because it is your own unreviewed app.
+
+The server then checks at most every half hour, while a phone or TV has Family Hub open. It never pays anything.
+
+- It reads the wording of an email, not its attachments. A bill whose date is only in a PDF gets a to-do with an **Add due date** link.
+- It goes by common phrases in English and US-style dates, so it can miss a bill or misread one. Check the email before you pay, also because a fake bill would be listed like a real one.
+- Two members' mailboxes cannot be connected at once. Forward bills to the connected account instead.
+- Google ends all of an account's permissions together. If the same account also gives the calendar, disconnecting one only deletes the server's copy of that permission.
 
 ## Security limits
 

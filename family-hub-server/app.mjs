@@ -1,5 +1,6 @@
 // Every request goes through here: who is asking, what they may do, and what they get back.
 import { randomInt } from 'node:crypto';
+import { Bills } from './bills.mjs';
 import { HttpError } from './errors.mjs';
 import { loadFiles } from './files.mjs';
 import { ReconnectError } from './google.mjs';
@@ -72,6 +73,7 @@ function deviceName(userAgent = '') {
 export async function createApp({ config, household, google, photoStorage, now = Date.now, log = console, createAdapter }) {
   const { files, page, homePage } = await loadFiles(config.appDir);
   const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
+  const bills = new Bills({ household, sealer: config.sealer, google, now, log });
   const photos = new Photos(household, photoStorage);
   const limiter = new RateLimiter(now);
   const pairings = new Map();
@@ -174,6 +176,7 @@ export async function createApp({ config, household, google, photoStorage, now =
         selected: value.calendar.selected,
         needsReconnect: value.calendar.needsReconnect === true,
       },
+      bills: value.mail ? { email: value.mail.email, needsReconnect: value.mail.needsReconnect === true } : null,
       photos: value.photos || [],
       nest: Boolean(value.nest),
     };
@@ -219,13 +222,15 @@ export async function createApp({ config, household, google, photoStorage, now =
   async function startSignIn(request, response, session, url) {
     limiter.check(`auth:${visitor(request)}`, 30);
     const calendar = url.searchParams.get('for') === 'calendar';
+    const mail = url.searchParams.get('for') === 'bills';
     const nestProject = url.searchParams.get('for') === 'nest' ? readProjectId(url.searchParams.get('project')) : '';
-    if ((calendar || nestProject) && session?.role !== 'member') return redirect(response, '/');
+    if ((calendar || mail || nestProject) && session?.role !== 'member') return redirect(response, '/');
     const attempt = {
       state: randomToken(),
       nonce: randomToken(),
       verifier: randomToken(),
       calendar,
+      mail,
       nestProject,
       until: now() + 15 * MINUTE,
     };
@@ -246,6 +251,20 @@ export async function createApp({ config, household, google, photoStorage, now =
     return redirect(response, '/smart-home', [clear]);
   }
 
+  async function finishBills(response, session, attempt, code, clear) {
+    const headers = { 'Set-Cookie': clear };
+    if (session?.role !== 'member') return sendHtml(response, 403, signInPage('Sign in first, then connect the bill email.'), headers);
+    try {
+      const result = code && (await google.finishSignIn({ code, verifier: attempt.verifier, nonce: attempt.nonce }));
+      if (!result?.hasMail || !result.refreshToken) throw new HttpError(403, 'Google did not give access to read bill emails.');
+      const added = await bills.connect(result.person.email, result.refreshToken);
+      return redirect(response, `/?bills=${added}`, [clear]);
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+      return sendHtml(response, 502, connectErrorPage('Bill email', '/auth/google?for=bills', error.message), headers);
+    }
+  }
+
   async function finishSignIn(request, response, session, url) {
     limiter.check(`auth:${visitor(request)}`, 30);
     const clear = cookie('oauth', '', 0);
@@ -256,6 +275,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     }
     const code = url.searchParams.get('code');
     if (attempt.nestProject) return finishNest(response, session, attempt.nestProject, code, clear);
+    if (attempt.mail) return finishBills(response, session, attempt, code, clear);
     if (!code) return attempt.calendar ? redirect(response, '/?calendar=refused', [clear]) : refuse('Google sign-in was cancelled.');
 
     let result;
@@ -334,6 +354,7 @@ export async function createApp({ config, household, google, photoStorage, now =
   const reads = {
     async '/api/state'(session, url) {
       const value = await household.read();
+      bills.checkSoon(value.mail);
       return url.searchParams.get('rev') === String(value.rev) ? null : describe(value, session);
     },
     async '/api/calendars'() {
@@ -388,14 +409,25 @@ export async function createApp({ config, household, google, photoStorage, now =
     },
     async '/api/calendars/disconnect'(session) {
       memberOnly(session);
-      const { calendar } = await household.read();
+      const { calendar, mail } = await household.read();
       const refreshToken = calendar && config.sealer.open('calendar', calendar.token);
       await household.update(draft => {
         draft.calendar = null;
         draft.rev += 1;
       });
       eventCache.clear();
-      if (refreshToken) await google.revoke(refreshToken).catch(() => log.error('Google did not confirm the calendar was disconnected'));
+      // Google ends every permission of an account at once. When it also gives the bill emails, only the saved copy is deleted.
+      if (refreshToken && mail?.email !== calendar.email) await google.revoke(refreshToken).catch(() => log.error('Google did not confirm the calendar was disconnected'));
+      return { ok: true };
+    },
+    async '/api/bills/check'(session) {
+      memberOnly(session);
+      limiter.check(`bills:${session.hash}`, 10);
+      return { added: await bills.check() };
+    },
+    async '/api/bills/disconnect'(session) {
+      memberOnly(session);
+      await bills.disconnect();
       return { ok: true };
     },
     async '/api/home/thermostat'(session, input) {
