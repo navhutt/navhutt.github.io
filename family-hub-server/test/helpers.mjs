@@ -6,7 +6,7 @@ import path from 'node:path';
 import { adapter } from '../../smart-home/sdm.mjs';
 import { createApp } from '../app.mjs';
 import { readConfig } from '../config.mjs';
-import { CALENDAR_SCOPE, Google } from '../google.mjs';
+import { CALENDAR_SCOPE, Google, MAIL_SCOPE } from '../google.mjs';
 import { PhotoFolder } from '../photos.mjs';
 import { FileBackend, Household } from '../store.mjs';
 
@@ -22,6 +22,7 @@ export class FakeGoogle {
       { id: 'holidays@group', summary: 'Holidays' },
     ];
     this.events = {};
+    this.emails = [];
     this.revokedGrant = false;
     this.codes = new Map();
     this.requests = [];
@@ -50,6 +51,7 @@ export class FakeGoogle {
       token: `${this.origin}/token`,
       revoke: `${this.origin}/revoke`,
       calendar: `${this.origin}/calendar/v3/`,
+      gmail: `${this.origin}/gmail/`,
       nest: `${this.origin}/partnerconnections/`,
     };
   }
@@ -92,12 +94,18 @@ export class FakeGoogle {
         ...this.person,
       };
       this.lastExchange = { asked, verifier: form.get('code_verifier') };
-      const calendar = asked.scope.includes(CALENDAR_SCOPE);
+      const lasting = [CALENDAR_SCOPE, MAIL_SCOPE].some(scope => asked.scope.includes(scope));
       return json(200, {
         id_token: `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.x`,
         scope: asked.scope,
-        ...(calendar ? { refresh_token: 'refresh-secret' } : {}),
+        ...(lasting ? { refresh_token: 'refresh-secret' } : {}),
       });
+    }
+    if (url.pathname.startsWith('/gmail/')) {
+      if (this.revokedGrant) return json(401, {});
+      if (this.refusal) return json(403, { error: { code: 403, ...this.refusal } });
+      const id = url.pathname.split('/')[3];
+      return id ? json(200, this.emails.find(email => email.id === id)) : json(200, { messages: this.emails.map(email => ({ id: email.id })) });
     }
     if (url.pathname.startsWith('/calendar/') && this.revokedGrant) return json(401, {});
     if (url.pathname.startsWith('/calendar/') && this.refusal) return json(403, { error: { code: 403, ...this.refusal } });

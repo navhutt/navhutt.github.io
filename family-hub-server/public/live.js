@@ -32,20 +32,22 @@ async function request(path,body){
 
 /* What this device last showed, so the next save can tell what the person changed. */
 function snapshot(){
-  const lists=Object.fromEntries(LISTS.map(list=>[list,new Map(data[list].map(item=>[item.id,item.done===true]))]));
+  const lists=Object.fromEntries(LISTS.map(list=>[list,new Map(data[list].map(item=>[item.id,{done:item.done===true,due:item.due||''}]))]));
   return {...lists,...Object.fromEntries(VALUES.map(key=>[key,data[key]||'']))};
 }
 
 function collectChanges(){
   const changes=[],add=change=>changes.push({changeId:uid(),...change});
   for(const list of LISTS){
-    const before=shadow[list],ids=new Set();
+    const earlier=shadow[list],ids=new Set();
     for(const item of data[list]){
       ids.add(item.id);
-      if(!before.has(item.id))add({op:'add',list,item:clone(item)});
-      else if(before.get(item.id)!==(item.done===true))add({op:'done',list,id:item.id,done:item.done===true});
+      const before=earlier.get(item.id);
+      if(!before){add({op:'add',list,item:clone(item)});continue}
+      if(before.done!==(item.done===true))add({op:'done',list,id:item.id,done:item.done===true});
+      if(before.due!==(item.due||''))add({op:'due',list,id:item.id,due:item.due||''});
     }
-    for(const id of before.keys())if(!ids.has(id))add({op:'remove',list,id});
+    for(const id of earlier.keys())if(!ids.has(id))add({op:'remove',list,id});
   }
   for(const key of VALUES)if((data[key]||'')!==shadow[key])add({op:'value',key,value:data[key]||''});
   return changes;
@@ -58,6 +60,7 @@ function replay(shared,changes){
     if(change.op==='add'&&index<0)items.push(clone(change.item));
     if(change.op==='remove'&&index>=0)items.splice(index,1);
     if(change.op==='done'&&index>=0)items[index].done=change.done;
+    if(change.op==='due'&&index>=0)items[index].due=change.due;
   }
   return shared;
 }
@@ -69,6 +72,7 @@ function show(){
   saveOnDevice();
   document.body.classList.toggle('hub-display',!isMember());
   showNest();
+  showBills();
   showPhotos();
   if(document.activeElement!==$('familyName'))$('familyName').value=data.name;
   const names=[...new Set([...(view?.people||[]),'Family'])],chosenName=$('eventSource').value;
@@ -94,7 +98,7 @@ async function exchange(){
       again=false;
       const batch=outbox.slice(0,200);
       const answer=batch.length?await send(batch):await request('/api/state?rev='+(view?.rev??''));
-      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest,photos:answer.photos};keep();show()}
+      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest,bills:answer.bills,photos:answer.photos};keep();show()}
       if(offline){offline=false;calendarKey=''}
       await followCalendar().catch(calendarFailed);
     }while(again||outbox.length);
@@ -235,6 +239,30 @@ $('nestForm').addEventListener('submit',event=>{
 });
 $('nestDisconnect').onclick=()=>{if(confirm('Disconnect Nest for the whole household?'))act('/api/home/disconnect',{},'Nest disconnected')};
 
+/* ---- Bill emails ---- */
+
+const billCard=document.createElement('div');
+billCard.className='card';
+billCard.id='billCard';
+billCard.innerHTML='<h2>Bills from email</h2><p class="muted" id="billStatus"></p><p class="muted dim">Family Hub looks in one Gmail account for bills and adds each one to the to-do list. When the email gives a due date, it also shows on the calendar. It can only read email, never send, change or pay anything.</p>'+
+  '<div class="quick"><button class="primary" type="button" id="billConnect"></button><button class="smallbtn" type="button" id="billCheck">Check now</button><button class="subtle" type="button" id="billDisconnect">Disconnect</button></div>';
+document.querySelector('#settingsScreen .settings-grid').append(billCard);
+function showBills(){
+  const bills=view?.bills,ready=bills&&!bills.needsReconnect;
+  $('billStatus').textContent=!bills?'No email account is connected.':ready?'Looking for bills in '+bills.email+'.':bills.email+' needs to be connected again.';
+  $('billConnect').textContent=bills?'Reconnect Gmail':'Connect Gmail';
+  $('billConnect').hidden=!!ready;$('billCheck').hidden=!ready;$('billDisconnect').hidden=!bills;
+}
+const billNews=added=>added?added+(added===1?' bill':' bills')+' added to the to-do list':'No new bills found';
+$('billConnect').onclick=()=>location.assign('/auth/google?for=bills');
+$('billCheck').onclick=async()=>{
+  $('billCheck').disabled=true;
+  try{toast(billNews((await request('/api/bills/check',{})).added))}catch(error){toast(error.message)}
+  $('billCheck').disabled=false;
+  exchange();
+};
+$('billDisconnect').onclick=()=>{if(confirm('Stop reading bills from this account? Bills already on the list stay.'))act('/api/bills/disconnect',{},'Bill email disconnected')};
+
 /* ---- Our photos ---- */
 
 const PHOTO_MINUTES=15,photoUrl=(photo,size)=>'/photos/'+photo.id+'-'+size+'.jpg';
@@ -364,6 +392,12 @@ if(address.searchParams.get('calendar')==='refused'){
   address.searchParams.delete('calendar');
   history.replaceState(null,'',address);
   toast('Google Calendar access was not allowed');
+}
+if(address.searchParams.has('bills')){
+  const added=Number(address.searchParams.get('bills'))||0;
+  address.searchParams.delete('bills');
+  history.replaceState(null,'',address);
+  toast('Bill email connected. '+billNews(added));
 }
 exchange();
 setInterval(()=>{if(!document.hidden)exchange()},EVERY);

@@ -19,6 +19,7 @@ export const newHousehold = () => ({
   name: '',
   sessions: [],
   calendar: null,
+  mail: null,
   photos: [],
   applied: [],
 });
@@ -36,11 +37,16 @@ function identifier(value) {
   return value;
 }
 
+function day(value) {
+  if (!DATE.test(value || '') || Number.isNaN(Date.parse(value))) throw bad('That is not a valid date.');
+  return value;
+}
+
 function cleanItem(list, item, by) {
   if (!item || typeof item !== 'object') throw bad('That item is empty.');
   const id = identifier(item.id);
   if (list === 'tasks' || list === 'shopping') {
-    return { id, text: text(item.text, 100, 'An item'), done: item.done === true, by };
+    return { id, text: text(item.text, 100, 'An item'), done: item.done === true, by, ...(list === 'tasks' && item.due ? { due: day(item.due) } : {}) };
   }
   if (list === 'logs') {
     if (!['Feed', 'Diaper', 'Nap'].includes(item.kind)) throw bad('Unknown care entry.');
@@ -95,6 +101,12 @@ function applyOne(household, change, actor) {
     const id = identifier(change.id);
     const item = items.find(entry => entry.id === id);
     if (item) item.done = change.done === true;
+  } else if (op === 'due') {
+    if (list !== 'tasks') throw bad('Only tasks can have a due date.');
+    const id = identifier(change.id);
+    const due = change.due ? day(change.due) : '';
+    const item = items.find(entry => entry.id === id);
+    if (item) item.due = due;
   } else {
     throw bad('Unknown change.');
   }
