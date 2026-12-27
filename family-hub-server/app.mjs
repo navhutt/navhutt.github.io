@@ -4,6 +4,7 @@ import { HttpError } from './errors.mjs';
 import { loadFiles } from './files.mjs';
 import { ReconnectError } from './google.mjs';
 import { Nest, readProjectId } from './nest.mjs';
+import { PHOTO_BODY_LIMIT, Photos } from './photos.mjs';
 import { connectErrorPage, signInPage, tvPage } from './pages.mjs';
 import { fingerprint, randomToken } from './secrets.mjs';
 import { applyChanges, sharedView } from './state.mjs';
@@ -45,13 +46,13 @@ function readCookies(header = '') {
   return cookies;
 }
 
-async function readJson(request) {
+async function readJson(request, limit = BODY_LIMIT) {
   if (!request.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'Send JSON.');
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > BODY_LIMIT) throw new HttpError(413, 'That request is too large.');
+    if (size > limit) throw new HttpError(413, 'That request is too large.');
     chunks.push(chunk);
   }
   try {
@@ -68,9 +69,10 @@ function deviceName(userAgent = '') {
   return names.find(([mark]) => userAgent.includes(mark))?.[1] || 'Browser';
 }
 
-export async function createApp({ config, household, google, now = Date.now, log = console, createAdapter }) {
+export async function createApp({ config, household, google, photoStorage, now = Date.now, log = console, createAdapter }) {
   const { files, page, homePage } = await loadFiles(config.appDir);
   const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
+  const photos = new Photos(household, photoStorage);
   const limiter = new RateLimiter(now);
   const pairings = new Map();
   const eventCache = new Map();
@@ -172,6 +174,7 @@ export async function createApp({ config, household, google, now = Date.now, log
         selected: value.calendar.selected,
         needsReconnect: value.calendar.needsReconnect === true,
       },
+      photos: value.photos || [],
       nest: Boolean(value.nest),
     };
   }
@@ -405,6 +408,10 @@ export async function createApp({ config, household, google, now = Date.now, log
       await nest.disconnect();
       return { ok: true };
     },
+    async '/api/photos/remove'(session, input) {
+      memberOnly(session);
+      return photos.remove(input.id);
+    },
     async '/api/devices/remove'(session, input) {
       memberOnly(session);
       await household.update(draft => {
@@ -421,6 +428,14 @@ export async function createApp({ config, household, google, now = Date.now, log
   async function handlePost(request, response, url) {
     // Browsers attach the session cookie on their own, so a write must also prove it came from this site.
     if (request.headers.origin !== config.origin) throw new HttpError(403, 'That request came from another site.');
+    // Photos are the one large upload, so the server checks who is asking before it reads one.
+    if (url.pathname === '/api/photos/add') {
+      const session = await identify(request, response);
+      if (!session) throw new HttpError(401, 'Please sign in again.', 'signed_out');
+      memberOnly(session);
+      limiter.check(`photos:${session.hash}`, 40);
+      return sendJson(response, 200, await photos.add(await readJson(request, PHOTO_BODY_LIMIT)));
+    }
     const input = await readJson(request);
     if (url.pathname === '/api/pair/start') return startPairing(request, response);
     if (url.pathname === '/api/pair/poll') return pollPairing(request, response);
@@ -447,6 +462,12 @@ export async function createApp({ config, household, google, now = Date.now, log
       // Answering with 401 instead of a redirect keeps the app's offline copy from being replaced by this page.
       if (!session) return sendHtml(response, 401, signInPage());
       return sendFile(request, response, page, { 'Content-Security-Policy': policy(page.scripts) });
+    }
+    if (path.startsWith('/photos/')) {
+      if (!session) throw new HttpError(401, 'Please sign in again.', 'signed_out');
+      const photo = await photos.find(path.slice('/photos/'.length), request.headers['if-none-match']);
+      if (!photo) throw new HttpError(404, 'Not found.');
+      return sendFile(request, response, photo, { 'Cache-Control': 'private, no-cache' });
     }
     if (path === '/smart-home') {
       if (session?.role !== 'member') return redirect(response, '/');

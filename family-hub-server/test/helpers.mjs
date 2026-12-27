@@ -7,6 +7,7 @@ import { adapter } from '../../smart-home/sdm.mjs';
 import { createApp } from '../app.mjs';
 import { readConfig } from '../config.mjs';
 import { CALENDAR_SCOPE, Google } from '../google.mjs';
+import { PhotoFolder } from '../photos.mjs';
 import { FileBackend, Household } from '../store.mjs';
 
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
@@ -144,7 +145,7 @@ export async function startHub({ members = 'alex@example.com, sam@example.com', 
   const household = new Household(new FileBackend(config.dataFile));
   const google = new Google({ ...config.google, redirectUri: `${origin}/auth/callback`, endpoints: fake.endpoints });
   const createAdapter = settings => adapter(settings, (url, options) => fake.devices(url, options));
-  const handler = await createApp({ config, household, google, now, createAdapter });
+  const handler = await createApp({ config, household, google, now, createAdapter, photoStorage: new PhotoFolder(path.join(folder, 'photos')) });
 
   return {
     origin,
