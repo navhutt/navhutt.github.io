@@ -1,0 +1,137 @@
+/* The colors are the ones on American road signs, and mean the same thing here:
+   green for the way, blue for services, brown for camps and parks, yellow for caution. */
+@font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1ec,#0f1513);--card:light-dark(#fff,#19211e);--land:light-dark(#d6ddd3,#222c28);--ink:light-dark(#15201c,#e9efeb);--soft:light-dark(#52605a,#a2b0a9);--line:light-dark(#cfd7cf,#33403a);
+  --sign:#00664d;--route:light-dark(#00664d,#46c69e);--blue:#1f5598;--brown:#73471f;--yellow:#f7bd2b;--bad:light-dark(#a52a1c,#ff9d8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 Overpass,"Highway Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,figure,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h2{font-size:1.35rem;line-height:1.15;font-weight:750}
+h3{font-size:1.05rem;line-height:1.25;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--route)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.soft{color:var(--soft)}.small{font-size:.875rem}.num{font-variant-numeric:tabular-nums}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;max-width:1320px;margin:auto}
+h1{font-size:1.5rem;line-height:1.1;font-weight:800}
+#pick{border:0;background:none;padding:.35rem 0;font-weight:inherit;text-align:left}
+#pick::after{content:"";display:inline-block;width:.5em;height:.5em;border:solid;border-width:0 .14em .14em 0;transform:rotate(45deg) translate(-.12em,-.12em);margin-left:.5em;color:var(--soft)}
+#status{font-size:.875rem;color:var(--soft);text-align:right}
+
+#mapBox{position:relative;height:min(44vh,400px);overflow:hidden}
+#map{display:block;width:100%;height:100%}
+#map .state{fill:var(--land);stroke:var(--bg);stroke-width:1.2;stroke-linejoin:round}
+#map .plan{fill:none;stroke:var(--soft);stroke-width:2.5;stroke-dasharray:1 6;stroke-linecap:round}
+#map .casing{fill:none;stroke:var(--bg);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+#map .done{fill:none;stroke:var(--route);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+#map text{font-size:12.5px;font-weight:650;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3.5px;stroke-linejoin:round}
+#map text.pic{fill:#fff;stroke:none;font-weight:800;font-size:10px;text-anchor:middle}
+#map .here{fill:var(--yellow);stroke:#15201c;stroke-width:2.5}
+#map .halo{fill:var(--yellow);opacity:.3}
+@media (prefers-reduced-motion:no-preference){#map .halo{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{from{transform:scale(.4);opacity:.6}to{transform:scale(1.5);opacity:0}}}
+#zoom{position:absolute;right:.8rem;top:.8rem;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:.55rem .8rem;min-height:44px;font-weight:650;font-size:.9rem}
+
+.sign{margin:0 1rem;background:var(--sign);color:#fff;border-radius:14px;padding:5px;position:relative;z-index:1}
+.sign>div{border:2px solid #fff;border-radius:10px;padding:.7rem .9rem .55rem}
+.sign ol{display:grid;gap:.1rem}
+.sign li{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:clamp(1.35rem,5.8vw,1.75rem);line-height:1.22;font-weight:700}
+.sign li+li{font-weight:600}
+.sign li b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.sign p{font-size:.95rem;margin-top:.45rem;padding-top:.45rem;border-top:1px solid #ffffff59;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.1rem 1rem}
+.sign .big{font-size:1.5rem;font-weight:700;line-height:1.2}
+
+#climb{position:relative;padding:.4rem 1rem 0}
+#profile{display:block;width:100%;height:128px;overflow:visible}
+#profile .hill{fill:var(--land)}#profile .past{fill:var(--route);opacity:.85}
+#profile text{font-size:12px;font-weight:600;fill:var(--soft)}
+#profile .tick{stroke:var(--soft);stroke-width:1}
+#climb figcaption{font-size:.875rem;color:var(--soft);padding-bottom:.4rem}
+#drag{position:absolute;inset:.4rem 1rem auto;width:calc(100% - 2rem);height:128px;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#drag:focus-visible~figcaption{outline:3px solid var(--yellow)}
+
+#panels{padding:1rem 1rem 6.5rem}
+#panels>section{display:none;gap:1.6rem}
+body[data-tab=drive] #drive,body[data-tab=stops] #stops,body[data-tab=journal] #journal,body[data-tab=rig] #rig{display:grid}
+body:not([data-tab=drive]) #road{display:none}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:.3rem .5rem max(.3rem,env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;display:grid;justify-items:center;gap:.1rem;font-size:.8125rem;font-weight:650;color:var(--soft);min-height:52px;padding:.35rem 0 .1rem;border-radius:10px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--route)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.55rem 1.1rem .45rem;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;color:var(--ink);line-height:1.15}
+.btn.main{background:var(--sign);border-color:var(--sign);color:#fff}
+.btn.warn{color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem}
+.quick .btn{min-height:60px}
+.quick .wide{grid-column:1/-1}
+.stack{display:grid;gap:.7rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.9rem 1.2rem}
+.facts dt{font-size:.875rem;color:var(--soft)}
+.facts dd{font-size:1.45rem;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+.facts small{display:block;font-size:.875rem;font-weight:450;color:var(--soft);line-height:1.35}
+.caution{display:flex;gap:.8rem;align-items:center;background:var(--yellow);color:#15201c;border-radius:10px;padding:.7rem .9rem;font-weight:600}
+.caution::before{content:"!";flex:none;width:1.5rem;height:1.5rem;display:grid;place-items:center;transform:rotate(0);border:2px solid;border-radius:50%;font-weight:850;line-height:1;padding-top:.15rem}
+
+.pic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--sign);color:#fff;font-weight:800;font-size:.9rem;line-height:1;padding-top:3px;flex:none}
+.pic.fuel{background:var(--blue)}.pic.camp,.pic.sight{background:var(--brown)}
+.route li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:.1rem .8rem;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--line)}
+.route li>div:nth-child(2) small{display:block;color:var(--soft);font-size:.875rem}
+.route .been h3{color:var(--soft)}
+.route .been .pic{opacity:.55}
+.route button{border:0;background:none;color:var(--route);font-weight:700;min-height:44px;padding:0 .3rem}
+
+.tape{display:grid;gap:1.4rem}
+.tape h3{margin-bottom:.6rem}
+.tape ol{display:grid;gap:.7rem}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.5rem}
+.shot{border:0;padding:0;background:var(--land);border-radius:8px;overflow:hidden;text-align:left;display:block;width:100%}
+.shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.shot span{display:block;font-size:.875rem;line-height:1.3;padding:.45rem .6rem .4rem}
+.shot.lead{grid-column:1/-1}.shot.lead img{aspect-ratio:16/9}
+.entry{display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;gap:.2rem .7rem;align-items:baseline}
+.entry time{color:var(--soft);font-size:.875rem}
+.entry button{border:0;background:none;color:var(--soft);min-width:44px;min-height:32px;font-size:.875rem}
+
+.battery{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;align-items:center}
+.battery strong{font-size:3.4rem;line-height:.9;font-weight:800;font-variant-numeric:tabular-nums;padding-top:.5rem}
+.cell{height:56px;border:3px solid var(--ink);border-radius:10px;padding:4px;position:relative}
+.cell::after{content:"";position:absolute;right:-10px;top:14px;height:22px;width:6px;border-radius:0 4px 4px 0;background:var(--ink)}
+.cell i{display:block;height:100%;border-radius:4px;background:var(--route);transition:width .4s}
+.cell.low i{background:var(--yellow)}
+
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(520px,100% - 1.5rem);max-height:86vh;padding:1.2rem;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog form,dialog .body{display:grid;gap:1rem;margin-top:.9rem}
+label{display:grid;gap:.3rem;font-weight:650;font-size:.95rem}
+input:not([type=range]),select,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:.6rem .75rem .5rem;font-weight:450;font-size:1rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.list button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:.75rem .2rem;min-height:52px;font-weight:700;display:block}
+.list small{display:block;font-weight:450;color:var(--soft)}
+dialog img{width:100%;border-radius:10px;display:block}
+.sheetTop{display:flex;justify-content:space-between;align-items:start;gap:1rem}
+.sheetTop button{border:0;background:none;min-height:44px;min-width:44px;font-weight:700;color:var(--route);margin:-.6rem -.4rem 0 0}
+#toast{position:fixed;left:50%;bottom:5.5rem;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:.7rem 1.1rem .6rem;font-weight:600;max-width:calc(100% - 2rem);width:max-content;opacity:0;visibility:hidden;transition:.2s;z-index:9}
+#toast.on{opacity:1;visibility:visible}
+
+/* A tablet, a computer, or the TV at home: the road stays in view beside the rest. */
+@media (min-width:900px){
+  main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);max-width:1320px;margin:auto;gap:0 1.2rem;align-items:start}
+  body #road{display:block!important;position:sticky;top:0;padding-bottom:1rem}
+  #mapBox{height:min(50vh,520px);margin:0 1rem}
+  .sign{margin-top:-1.6rem}
+  #panels{padding:4rem 1rem 3rem}
+  nav{position:absolute;inset:3.9rem max(1rem,calc(50% - 644px)) auto auto;width:min(calc((100% - 3.2rem)*.38),470px);border:0;background:none;padding:0}
+  nav button{min-height:44px;display:flex;justify-content:center;gap:.4rem;align-items:center;font-size:.95rem;border-bottom:3px solid var(--line);border-radius:0;padding:.4rem 0}
+  nav svg{width:18px;height:18px}
+  nav [aria-current]{border-color:var(--route)}
+}
+.viewer .edit{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

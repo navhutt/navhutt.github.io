@@ -8,12 +8,12 @@ const layout = (title, body) => `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/pages.css"></head><body><main>${body}</main></body></html>`;
 
-export const signInPage = (message = '') =>
+export const signInPage = (message = '', to = '') =>
   layout(
     'Sign in · Family Hub',
     `<h1>Family Hub</h1><p>Sign in with the Google account your household added.</p>
 ${message ? `<p class="message" role="alert">${escape(message)}</p>` : ''}
-<a class="primary" href="/auth/google">Sign in with Google</a>
+<a class="primary" href="/auth/google${to && `?for=${to}`}">Sign in with Google</a>
 <a class="secondary" href="/tv">This is a TV</a>`,
   );
 

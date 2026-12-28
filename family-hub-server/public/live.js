@@ -263,6 +263,13 @@ $('billCheck').onclick=async()=>{
 };
 $('billDisconnect').onclick=()=>{if(confirm('Stop reading bills from this account? Bills already on the list stay.'))act('/api/bills/disconnect',{},'Bill email disconnected')};
 
+/* ---- Road Trip ---- */
+
+const tripCard=document.createElement('div');
+tripCard.className='card';
+tripCard.innerHTML='<h2>Road Trip</h2><p class="muted">The route, progress, photos and trailer power. Everyone signed in here can follow along, and so can a paired TV.</p><div class="quick"><a class="iconbtn" style="text-decoration:none" href="/road-trip">Open Road Trip</a></div>';
+document.querySelector('#settingsScreen .settings-grid').append(tripCard);
+
 /* ---- Our photos ---- */
 
 const PHOTO_MINUTES=15,photoUrl=(photo,size)=>'/photos/'+photo.id+'-'+size+'.jpg';

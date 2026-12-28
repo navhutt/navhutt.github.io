@@ -1,4 +1,5 @@
 // The shared household record, and the only ways a device may change it.
+import { newTrips } from '../road-trip/trip.mjs';
 import { HttpError } from './errors.mjs';
 
 const LIMITS = { tasks: 300, shopping: 300, events: 1000, logs: 3000 };
@@ -21,6 +22,8 @@ export const newHousehold = () => ({
   calendar: null,
   mail: null,
   photos: [],
+  trips: newTrips(),
+  victron: null,
   applied: [],
 });
 

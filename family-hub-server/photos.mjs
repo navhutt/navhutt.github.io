@@ -29,7 +29,7 @@ export function cleanJpeg(file) {
   throw refuse('That photo is damaged.');
 }
 
-function readUpload(value, size) {
+export function readUpload(value, size) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw refuse('That photo did not arrive whole.');
   const file = cleanJpeg(Buffer.from(value, 'base64'));
   if (file.length > MAX_BYTES[size]) throw new HttpError(413, 'That photo is too large.');
@@ -128,10 +128,14 @@ export class Photos {
     }
   }
 
+  has(value, id) {
+    return (value.photos || []).some(photo => photo.id === id);
+  }
+
   /** A photo as a file to send, or null. Its name never gets new contents, so the name is enough to tell a device its copy is current. */
   async find(name, already) {
     const [, id] = name.match(/^([\w-]{22})-(?:full|small)\.jpg$/) || [];
-    if (!id || !((await this.household.read()).photos || []).some(photo => photo.id === id)) return null;
+    if (!id || !this.has(await this.household.read(), id)) return null;
     const etag = `"${name}"`;
     if (already === etag) return { type: 'image/jpeg', etag };
     let content = this.recent.get(name);

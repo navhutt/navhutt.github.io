@@ -67,6 +67,17 @@ Verification: four Node tests passed, plus local HTTP tests for authentication, 
 
 `family-hub-server/` serves `family-hub/` privately for one household: shared lists, Google sign-in limited to listed addresses, TV pairing by code, and a server-side read-only calendar connection. `infra/deploy.sh` and `infra/main.bicep` set it up on Azure App Service with blob storage and a budget alert. Run `npm test` there after changing `family-hub/index.html` or `sw.js`, because the server adjusts both files as it serves them. In `index.html`, `data-demo` marks text that only suits the public demo. Deployed once on Azure's free plan. It also serves `smart-home/index.html` at `/smart-home` for signed-in members, thermostat only, using `smart-home/sdm.mjs`; Nest is tested only with simulated devices. Camera access is deliberately not exposed. See its README and NEST.md.
 
+## Road Trip — v1.0
+
+`road-trip/` is one app with two faces. GitHub Pages serves the demo (`data-mode="demo"`, an invented trip from `demo.mjs`). `family-hub-server/` serves the same files at `/road-trip`, without a final slash, switched to `data-mode="live"`.
+
+- `trip.mjs` holds the data rules and the distance math. The page and the server both import it, so change it once and run `npm test` in `family-hub-server`.
+- `map.mjs` draws the map and the climb from `states.mjs`, with no map service. `starters.mjs` has two routes from a stand-in town. **Never commit the household's real start, dates or positions.**
+- `family-hub-server/trips.mjs` keeps trip photos apart from “Our photos”. `victron.mjs` reads the VRM portal and never writes to it.
+- `sw.js` asks the network first, so it needs no stamp. When a file is added, list it there.
+
+Verified: server tests with a pretend Victron, and the page in Chromium at phone and desktop sizes. Not verified: a real VRM account, real phones on the road, the weather and town search responses.
+
 ## Prioritized next steps
 
 1. User review of v0.8 on the actual Frame TV, including live weather and snow performance (card blur was the main cost and is now off during snow and rain). A day with more events than fit still makes the TV page taller than the screen; decide how to shorten it. Snow is nearly invisible in the Soft daylight theme.

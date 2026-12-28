@@ -13,6 +13,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
@@ -67,6 +68,11 @@ export function privateHomePage(html) {
   ].reduce((page, [from, to]) => replaceOnce(page, from, to), html);
 }
 
+/** Turns the Road Trip demo into the household's own. It is served without a final slash, so its files need full addresses. */
+export function privateTripPage(html) {
+  return replaceOnce(html, 'data-mode="demo"', 'data-mode="live"').replaceAll('="./', '="/road-trip/');
+}
+
 /** Lets the page's own inline scripts run, and no others. */
 export function scriptHashes(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
@@ -106,9 +112,21 @@ export async function loadFiles(appDir) {
   await readFolder(fileURLToPath(new URL('./public/', import.meta.url)), '/', files);
   const page = await readPage(path.join(appDir, 'index.html'), privatePage);
   const homePage = await readPage(fileURLToPath(new URL('../smart-home/index.html', import.meta.url)), privateHomePage);
+  const tripDir = fileURLToPath(new URL('../road-trip/', import.meta.url));
+  await readFolder(tripDir, '/road-trip/', files);
+  const tripPage = await readPage(path.join(tripDir, 'index.html'), privateTripPage);
+  files.delete('/road-trip/index.html');
+  const swap = async (name, from, to) => {
+    const file = files.get(name);
+    files.set(name, await asset(replaceOnce(file.content.toString('utf8'), from, to), file.type));
+  };
+  // A slash at the end would make the Family Hub's own worker answer with the Family Hub page.
+  await swap('/road-trip/sw.js', "const PAGE = './'", "const PAGE = '/road-trip'");
+  await swap('/road-trip/manifest.webmanifest', '"start_url": "./"', '"start_url": "/road-trip"');
+  await swap('/road-trip/manifest.webmanifest', '"scope": "./"', '"scope": "/road-trip"');
   files.delete('/index.html');
   const worker = privateWorker(await readFile(path.join(appDir, 'sw.js'), 'utf8'));
   const read = name => (name === '/index.html' ? page : files.get(name)).content;
   files.set('/sw.js', await asset(stampWorker(worker, read), TYPES['.js']));
-  return { files, page, homePage };
+  return { files, page, homePage, tripPage };
 }
