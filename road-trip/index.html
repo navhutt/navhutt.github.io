@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="demo">
+<head>
+<meta charset="utf-8">
+<title>Road Trip</title>
+<meta name="claude:search" content="A road trip tracker for a truck and travel trailer. A map and a green mileage sign show the route, the progress and the next stops, and an elevation strip shows the climb. It also keeps stops, photos, notes, fuel, dog stops and the trailer's battery and solar. The demo trip is invented.">
+<meta name="description" content="Follow a truck and trailer across the country: route, progress, photos, fuel, dog stops and trailer power. The demo trip is invented.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00664d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preload" href="./fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body data-tab="drive">
+<header>
+  <h1><button id="pick" type="button" aria-haspopup="dialog"><span id="tripName">Road Trip</span></button></h1>
+  <p id="status" role="status"></p>
+</header>
+<main>
+  <section id="road" aria-label="Route and progress">
+    <figure id="mapBox"><svg id="map" role="img" aria-label="Map of the route"></svg><button id="zoom" type="button" hidden>Zoom to the rig</button></figure>
+    <div id="sign" class="sign"></div>
+    <figure id="climb"><svg id="profile" role="img" aria-label="Elevation along the route"></svg>
+      <input id="drag" type="range" min="0" max="1000" aria-label="Move the rig along the route" hidden>
+      <figcaption id="climbNote"></figcaption></figure>
+  </section>
+  <div id="panels">
+    <section id="drive" aria-label="On the road"></section>
+    <section id="stops" aria-label="Stops"></section>
+    <section id="journal" aria-label="Journal"></section>
+    <section id="rig" aria-label="Rig and power"></section>
+  </div>
+</main>
+<nav aria-label="Sections">
+  <button type="button" data-tab="drive"><svg viewBox="0 0 24 24"><path d="M9 3 5 21M15 3l4 18M12 4v3M12 10.5v3M12 17v3"/></svg>Drive</button>
+  <button type="button" data-tab="stops"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Stops</button>
+  <button type="button" data-tab="journal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="16" cy="9.5" r="1.3"/></svg>Journal</button>
+  <button type="button" data-tab="rig"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l9-12h-6.5Z"/></svg>Rig</button>
+</nav>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="toast" role="status"></div>
+<input id="photoInput" type="file" accept="image/*" multiple hidden>
+<noscript>Road Trip needs JavaScript.</noscript>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

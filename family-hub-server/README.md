@@ -9,6 +9,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 
 - **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
 - **Bills from email (optional):** a member connects one Gmail account, read-only, under Settings. Each bill becomes a to-do, and shows on the calendar when the email gives a due date. See [Bill emails](#bill-emails).
+- **Road Trip:** the household's own copy of [Road Trip](../road-trip/), at `/road-trip`. Members plan trips and add positions, photos, fuel and notes; a paired TV can follow along but not change anything.
 - **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
 
 It has no npm dependencies.
@@ -72,6 +73,15 @@ The server then checks at most every half hour, while a phone or TV has Family H
 - Two members' mailboxes cannot be connected at once. Forward bills to the connected account instead.
 - Google ends all of an account's permissions together. If the same account also gives the calendar, disconnecting one only deletes the server's copy of that permission.
 
+## Road Trip
+
+Open the hub's address followed by `/road-trip`, or use **Settings, Road Trip**. On a phone, add that page to the Home Screen too. It needs no setup of its own. To show the trailer's power, open **Rig, Connect Victron** and paste an access token from VRM (**Preferences, Integrations, Access tokens**).
+
+- Trips, positions and notes are kept in the same household document, and up to 300 trip photos beside it. Deleting a trip deletes its photos.
+- The Victron token is encrypted with `HUB_SECRET`. The server only reads with it, at most once a minute and only while someone has the page open.
+- A phone's position is saved only when a member checks in or chooses **Follow this phone**. If the trailer's GX device has a GPS receiver, its position is added as well.
+- The page itself draws the map. The names or rough places of stops go to Open-Meteo for town search and weather, and a stop's position goes to Google when someone taps **Directions**.
+
 ## Security limits
 
 Sign-in uses the authorization code flow with PKCE. Writes require this site's own origin, sign-in and pairing attempts are limited, and only the app's own scripts can run. Settings, including the Google client secret, live in App Service settings, which Azure encrypts. This has had no independent security review, and it is not meant for medical records.
@@ -91,4 +101,4 @@ To run it locally, set `HUB_ORIGIN=http://127.0.0.1:8080`, `HUB_MEMBERS`, `HUB_S
 
 ## Not verified yet
 
-Tests use a pretend Google and a pretend Azure. The server runs on a real Azure free plan, but a real Nest device, iPhone and TV have not been tried.
+Tests use a pretend Google and a pretend Azure. The server runs on a real Azure free plan, but a real Nest device, Victron installation, iPhone and TV have not been tried.

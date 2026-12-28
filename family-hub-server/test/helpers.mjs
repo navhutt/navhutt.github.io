@@ -134,7 +134,7 @@ export class FakeGoogle {
   }
 }
 
-export async function startHub({ members = 'alex@example.com, sam@example.com', now, appDir } = {}) {
+export async function startHub({ members = 'alex@example.com, sam@example.com', now, appDir, victronRequest } = {}) {
   const folder = await mkdtemp(path.join(os.tmpdir(), 'family-hub-'));
   const fake = new FakeGoogle();
   await fake.start();
@@ -153,7 +153,7 @@ export async function startHub({ members = 'alex@example.com, sam@example.com', 
   const household = new Household(new FileBackend(config.dataFile));
   const google = new Google({ ...config.google, redirectUri: `${origin}/auth/callback`, endpoints: fake.endpoints });
   const createAdapter = settings => adapter(settings, (url, options) => fake.devices(url, options));
-  const handler = await createApp({ config, household, google, now, createAdapter, photoStorage: new PhotoFolder(path.join(folder, 'photos')) });
+  const handler = await createApp({ config, household, google, now, createAdapter, victronRequest, photoStorage: new PhotoFolder(path.join(folder, 'photos')) });
 
   return {
     origin,

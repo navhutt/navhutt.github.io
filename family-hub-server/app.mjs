@@ -1,5 +1,6 @@
 // Every request goes through here: who is asking, what they may do, and what they get back.
 import { randomInt } from 'node:crypto';
+import { applyTripChanges, TripError } from '../road-trip/trip.mjs';
 import { Bills } from './bills.mjs';
 import { HttpError } from './errors.mjs';
 import { loadFiles } from './files.mjs';
@@ -9,6 +10,8 @@ import { PHOTO_BODY_LIMIT, Photos } from './photos.mjs';
 import { connectErrorPage, signInPage, tvPage } from './pages.mjs';
 import { fingerprint, randomToken } from './secrets.mjs';
 import { applyChanges, sharedView } from './state.mjs';
+import { TripPhotos, tripsOf } from './trips.mjs';
+import { Victron } from './victron.mjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -70,11 +73,13 @@ function deviceName(userAgent = '') {
   return names.find(([mark]) => userAgent.includes(mark))?.[1] || 'Browser';
 }
 
-export async function createApp({ config, household, google, photoStorage, now = Date.now, log = console, createAdapter }) {
-  const { files, page, homePage } = await loadFiles(config.appDir);
+export async function createApp({ config, household, google, photoStorage, now = Date.now, log = console, createAdapter, victronRequest }) {
+  const { files, page, homePage, tripPage } = await loadFiles(config.appDir);
   const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
   const bills = new Bills({ household, sealer: config.sealer, google, now, log });
   const photos = new Photos(household, photoStorage);
+  const tripPhotos = new TripPhotos(household, photoStorage);
+  const victron = new Victron({ household, sealer: config.sealer, now, request: victronRequest });
   const limiter = new RateLimiter(now);
   const pairings = new Map();
   const eventCache = new Map();
@@ -182,6 +187,16 @@ export async function createApp({ config, household, google, photoStorage, now =
     };
   }
 
+  function describeTrips(value, session) {
+    const { rev, list } = tripsOf(value);
+    return {
+      rev,
+      me: { role: session.role, name: session.name },
+      trips: list,
+      power: value.victron ? { name: value.victron.name } : null,
+    };
+  }
+
   async function withCalendar(work) {
     const { calendar } = await household.read();
     if (!calendar) throw new HttpError(409, 'Google Calendar is not connected yet.', 'calendar_missing');
@@ -226,6 +241,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     const nestProject = url.searchParams.get('for') === 'nest' ? readProjectId(url.searchParams.get('project')) : '';
     if ((calendar || mail || nestProject) && session?.role !== 'member') return redirect(response, '/');
     const attempt = {
+      trip: url.searchParams.get('for') === 'trip',
       state: randomToken(),
       nonce: randomToken(),
       verifier: randomToken(),
@@ -309,7 +325,7 @@ export async function createApp({ config, household, google, photoStorage, now =
 
     if (!config.members.has(result.person.email)) return refuse('That Google account is not on this household’s list.');
     const signedIn = await createSession({ role: 'member', ...result.person, label: deviceName(request.headers['user-agent']) });
-    return redirect(response, '/', [clear, signedIn]);
+    return redirect(response, attempt.trip ? '/road-trip' : '/', [clear, signedIn]);
   }
 
   function livePairing(match) {
@@ -357,6 +373,13 @@ export async function createApp({ config, household, google, photoStorage, now =
       bills.checkSoon(value.mail);
       return url.searchParams.get('rev') === String(value.rev) ? null : describe(value, session);
     },
+    async '/api/road-trip'(session, url) {
+      const value = await household.read();
+      return url.searchParams.get('rev') === String(tripsOf(value).rev) ? null : describeTrips(value, session);
+    },
+    async '/api/road-trip/power'() {
+      return victron.read();
+    },
     async '/api/calendars'() {
       return withCalendar(async (refreshToken, { selected }) => {
         const calendars = await google.calendars(refreshToken);
@@ -393,6 +416,35 @@ export async function createApp({ config, household, google, photoStorage, now =
         const refused = applyChanges(draft, input.changes, session);
         return { ...describe(draft, session), refused };
       });
+    },
+    async '/api/road-trip/changes'(session, input) {
+      memberOnly(session);
+      let gone = [];
+      const answer = await household.update(draft => {
+        const before = tripPhotos.names(draft);
+        draft.trips = tripsOf(draft);
+        const refused = applyTripChanges(draft.trips, input.changes, session);
+        const after = new Set(tripPhotos.names(draft));
+        gone = before.filter(name => !after.has(name));
+        return { ...describeTrips(draft, session), refused };
+      });
+      // Deleting a trip also deletes its photos.
+      for (const id of gone) await tripPhotos.erase(id);
+      return answer;
+    },
+    async '/api/road-trip/power/connect'(session, input) {
+      memberOnly(session);
+      limiter.check(`victron:${session.hash}`, 10);
+      return victron.connect(input.token, input.site);
+    },
+    async '/api/road-trip/power/disconnect'(session) {
+      memberOnly(session);
+      await victron.disconnect();
+      return { ok: true };
+    },
+    async '/api/road-trip/photos/remove'(session, input) {
+      memberOnly(session);
+      return tripPhotos.remove(input.trip, input.id);
     },
     async '/api/calendars'(session, input) {
       memberOnly(session);
@@ -461,12 +513,13 @@ export async function createApp({ config, household, google, photoStorage, now =
     // Browsers attach the session cookie on their own, so a write must also prove it came from this site.
     if (request.headers.origin !== config.origin) throw new HttpError(403, 'That request came from another site.');
     // Photos are the one large upload, so the server checks who is asking before it reads one.
-    if (url.pathname === '/api/photos/add') {
+    if (url.pathname === '/api/photos/add' || url.pathname === '/api/road-trip/photos/add') {
       const session = await identify(request, response);
       if (!session) throw new HttpError(401, 'Please sign in again.', 'signed_out');
       memberOnly(session);
       limiter.check(`photos:${session.hash}`, 40);
-      return sendJson(response, 200, await photos.add(await readJson(request, PHOTO_BODY_LIMIT)));
+      const upload = await readJson(request, PHOTO_BODY_LIMIT);
+      return sendJson(response, 200, await (url.pathname === '/api/photos/add' ? photos.add(upload) : tripPhotos.add(upload, session)));
     }
     const input = await readJson(request);
     if (url.pathname === '/api/pair/start') return startPairing(request, response);
@@ -487,7 +540,8 @@ export async function createApp({ config, household, google, photoStorage, now =
   async function handleGet(request, response, url) {
     const path = url.pathname;
     const file = files.get(path);
-    if (file) return sendFile(request, response, file);
+    // The Road Trip worker lives one level below the page it looks after, so the server has to allow that.
+    if (file) return sendFile(request, response, file, path === '/road-trip/sw.js' ? { 'Service-Worker-Allowed': '/road-trip' } : {});
 
     const session = await identify(request, response);
     if (path === '/' || path === '/index.html') {
@@ -495,9 +549,19 @@ export async function createApp({ config, household, google, photoStorage, now =
       if (!session) return sendHtml(response, 401, signInPage());
       return sendFile(request, response, page, { 'Content-Security-Policy': policy(page.scripts) });
     }
-    if (path.startsWith('/photos/')) {
+    if (path === '/road-trip/') return redirect(response, '/road-trip');
+    if (path === '/road-trip') {
+      if (!session) return sendHtml(response, 401, signInPage('', 'trip'));
+      // The one page that may ask a phone where it is.
+      return sendFile(request, response, tripPage, {
+        'Content-Security-Policy': policy(tripPage.scripts),
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+      });
+    }
+    if (path.startsWith('/photos/') || path.startsWith('/trip-photos/')) {
       if (!session) throw new HttpError(401, 'Please sign in again.', 'signed_out');
-      const photo = await photos.find(path.slice('/photos/'.length), request.headers['if-none-match']);
+      const [, folder, name] = path.split('/');
+      const photo = await (folder === 'photos' ? photos : tripPhotos).find(name, request.headers['if-none-match']);
       if (!photo) throw new HttpError(404, 'Not found.');
       return sendFile(request, response, photo, { 'Cache-Control': 'private, no-cache' });
     }
@@ -522,7 +586,8 @@ export async function createApp({ config, household, google, photoStorage, now =
       if (request.method === 'GET') return await handleGet(request, response, url);
       if (request.method === 'POST') return await handlePost(request, response, url);
       throw new HttpError(405, 'Not allowed.');
-    } catch (error) {
+    } catch (reason) {
+      const error = reason instanceof TripError ? new HttpError(400, reason.message, 'invalid_change') : reason;
       const known = error instanceof HttpError;
       // Log the kind of failure only. Requests can hold family data and sign-in codes.
       if (!known) log.error(`Request failed: ${error.name}: ${error.message}`);
