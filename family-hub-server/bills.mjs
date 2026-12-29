@@ -1,7 +1,9 @@
 // Reads bill emails from one connected Gmail account and turns each into a to-do with its due date.
+// The same account's shipping emails are read by packages.mjs.
 import { createHash } from 'node:crypto';
 import { HttpError } from './errors.mjs';
 import { ReconnectError } from './google.mjs';
+import { PACKAGE_SEARCH, readPackages, savePackages } from './packages.mjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -17,8 +19,8 @@ export const BILL_SEARCH =
   '{subject:invoice subject:bill subject:ebill subject:statement subject:autopay subject:"payment due" subject:"amount due" subject:"balance due" subject:"payment reminder"}';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
-const DATE_FORMS = [
+export const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+export const DATE_FORMS = [
   [/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/, ([, y, m, d]) => [y, m, d]],
   [/^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})(?!\d)/, ([, m, d, y]) => [y, m, d]],
   [new RegExp(`^(\\d{1,2})[ -]${MONTH}[ -](\\d{4})`, 'i'), ([, d, m, y]) => [y, m, d]],
@@ -48,7 +50,7 @@ const STATEMENT_READY = /\bstatement\b.{0,40}\b(?:ready|available|online)\b|\bma
 
 const dayOf = time => new Date(time).toISOString().slice(0, 10);
 
-function toDay([year, month, day], received) {
+export function toDay([year, month, day], received) {
   const m = Number(month) || MONTHS.indexOf(String(month).slice(0, 3).toLowerCase()) + 1;
   const make = y => {
     const date = new Date(Date.UTC(y, m - 1, Number(day)));
@@ -99,7 +101,7 @@ function findAmount(text) {
   return all.size === 1 ? `$${[...all][0]}` : '';
 }
 
-function findSender(from, subject, text) {
+export function findSender(from, subject, text) {
   // Someone forwarded it by hand, so the company is named inside.
   const inner = /^\s*fwd?:/i.test(subject) && text.match(/\bFrom: ([^<>]{0,80}<[^<>\s]+@[^<>\s]+>)/i)?.[1];
   const [, name, address] = (inner || from).match(/^\s*"?([^"<]*?)"?\s*<([^>]*)>/) || [null, '', inner || from];
@@ -124,6 +126,7 @@ export function readBill({ from = '', subject = '', text = '', received }) {
 function htmlText(html) {
   const named = { nbsp: ' ', amp: '&', dollar: '$', lt: '<', gt: '>', quot: '"', apos: "'" };
   return html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(style|script|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&#(\d{1,6});/g, (whole, code) => String.fromCodePoint(Math.min(Number(code), 0x10ffff)))
@@ -143,12 +146,12 @@ export function openEmail(message) {
   };
   visit(message.payload);
   const text = `${bodies['text/plain']} ${htmlText(bodies['text/html'])}`.replace(/[\u200b-\u200f\u034f\u00ad\ufeff]/g, '').replace(/\s+/g, ' ');
-  return { from: header('from'), subject: header('subject'), text, received: Number(message.internalDate) };
+  return { from: header('from'), to: header('to'), subject: header('subject'), text, received: Number(message.internalDate) };
 }
 
 export class Bills {
-  constructor({ household, sealer, google, now = Date.now, log = console }) {
-    Object.assign(this, { household, sealer, google, now, log });
+  constructor({ household, sealer, google, timeZone, now = Date.now, log = console }) {
+    Object.assign(this, { household, sealer, google, timeZone, now, log });
     this.checkedAt = 0;
     this.running = null;
   }
@@ -173,14 +176,16 @@ export class Bills {
     try {
       const refreshToken = this.sealer.open('mail', mail.token);
       if (!refreshToken) throw new ReconnectError();
-      const known = new Set(mail.seen);
-      const fresh = (await this.google.findEmails(refreshToken, BILL_SEARCH)).filter(id => !known.has(id)).slice(0, EMAILS_PER_CHECK);
-      const found = [];
-      for (const id of fresh) {
-        const email = openEmail(await this.google.readEmail(refreshToken, id));
-        found.push({ id, received: email.received, subject: email.subject, bill: readBill(email) });
-      }
-      return found.length ? await this.save(mail.token, found) : 0;
+      const opened = new Map();
+      const read = async (search, seen = []) => {
+        const known = new Set(seen);
+        const fresh = (await this.google.findEmails(refreshToken, search)).filter(id => !known.has(id)).slice(0, EMAILS_PER_CHECK);
+        for (const id of fresh) if (!opened.has(id)) opened.set(id, openEmail(await this.google.readEmail(refreshToken, id)));
+        return fresh.map(id => ({ id, ...opened.get(id) }));
+      };
+      const found = (await read(BILL_SEARCH, mail.seen)).map(email => ({ ...email, bill: readBill(email) }));
+      const shipping = (await read(PACKAGE_SEARCH, mail.packagesSeen)).map(email => ({ ...email, packages: readPackages({ ...email, mailbox: mail.email }, this.timeZone) }));
+      return found.length || shipping.length ? await this.save(mail.token, found, shipping) : 0;
     } catch (error) {
       if (error instanceof ReconnectError) {
         await this.household.update(draft => {
@@ -193,7 +198,7 @@ export class Bills {
     }
   }
 
-  save(token, found) {
+  save(token, found, shipping) {
     return this.household.update(draft => {
       // Someone disconnected, or connected another account, while this check was running.
       if (draft.mail?.token !== token) return 0;
@@ -219,6 +224,7 @@ export class Bills {
       }
       draft.tasks = kept;
       mail.seen = [...seen].slice(-REMEMBERED);
+      added += savePackages(draft, shipping, this.now());
       draft.rev += 1;
       return added;
     });
@@ -233,7 +239,7 @@ export class Bills {
   async connect(email, refreshToken) {
     await this.household.update(draft => {
       const same = draft.mail?.email === email ? draft.mail : null;
-      draft.mail = { email, token: this.sealer.seal('mail', refreshToken), since: same?.since ?? this.now(), seen: same?.seen ?? [], needsReconnect: false };
+      draft.mail = { email, token: this.sealer.seal('mail', refreshToken), since: same?.since ?? this.now(), seen: same?.seen ?? [], packagesSeen: same?.packagesSeen ?? [], needsReconnect: false };
       draft.rev += 1;
     });
     // An earlier check may still be running for the account this one replaces.
@@ -247,7 +253,7 @@ export class Bills {
     }
   }
 
-  /** Bills already on the list stay. */
+  /** Bills and packages already on the list stay. */
   forget() {
     return this.household.update(draft => {
       draft.mail = null;
