@@ -73,7 +73,7 @@ function deviceName(userAgent = '') {
 export async function createApp({ config, household, google, photoStorage, now = Date.now, log = console, createAdapter }) {
   const { files, page, homePage } = await loadFiles(config.appDir);
   const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
-  const bills = new Bills({ household, sealer: config.sealer, google, now, log });
+  const bills = new Bills({ household, sealer: config.sealer, google, timeZone: config.timeZone, now, log });
   const photos = new Photos(household, photoStorage);
   const limiter = new RateLimiter(now);
   const pairings = new Map();

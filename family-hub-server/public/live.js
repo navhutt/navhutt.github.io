@@ -1,7 +1,7 @@
 'use strict';
 /* Connects the Family Hub page to the private household server.
    Runs after the main script in family-hub/index.html and replaces a few of its functions:
-   save, pages, sync and updateSignIn. The page itself keeps working as a public demo without this file. */
+   save, pages, sync, dueHtml and updateSignIn. The page itself keeps working as a public demo without this file. */
 (() => {
 const STORE='family-hub-live',LISTS=['tasks','shopping','events','logs'],VALUES=['meal','name'],EVERY=15000,PATIENCE=30000;
 const blank=()=>({tasks:[],shopping:[],events:[],logs:[],meal:'',name:''});
@@ -244,16 +244,16 @@ $('nestDisconnect').onclick=()=>{if(confirm('Disconnect Nest for the whole house
 const billCard=document.createElement('div');
 billCard.className='card';
 billCard.id='billCard';
-billCard.innerHTML='<h2>Bills from email</h2><p class="muted" id="billStatus"></p><p class="muted dim">Family Hub looks in one Gmail account for bills and adds each one to the to-do list. When the email gives a due date, it also shows on the calendar. It can only read email, never send, change or pay anything.</p>'+
+billCard.innerHTML='<h2>Bills and packages from email</h2><p class="muted" id="billStatus"></p><p class="muted dim">Family Hub looks in one Gmail account for bills and adds each one to the to-do list. When the email gives a due date, it also shows on the calendar. Packages with a tracking number are added too, and ticked off when the delivery email arrives. It can only read email, never send, change or pay anything.</p>'+
   '<div class="quick"><button class="primary" type="button" id="billConnect"></button><button class="smallbtn" type="button" id="billCheck">Check now</button><button class="subtle" type="button" id="billDisconnect">Disconnect</button></div>';
 document.querySelector('#settingsScreen .settings-grid').append(billCard);
 function showBills(){
   const bills=view?.bills,ready=bills&&!bills.needsReconnect;
-  $('billStatus').textContent=!bills?'No email account is connected.':ready?'Looking for bills in '+bills.email+'.':bills.email+' needs to be connected again.';
+  $('billStatus').textContent=!bills?'No email account is connected.':ready?'Looking for bills and packages in '+bills.email+'.':bills.email+' needs to be connected again.';
   $('billConnect').textContent=bills?'Reconnect Gmail':'Connect Gmail';
   $('billConnect').hidden=!!ready;$('billCheck').hidden=!ready;$('billDisconnect').hidden=!bills;
 }
-const billNews=added=>added?added+(added===1?' bill':' bills')+' added to the to-do list':'No new bills found';
+const billNews=added=>added?added+(added===1?' item':' items')+' added to the to-do list':'No new bills or packages found';
 $('billConnect').onclick=()=>location.assign('/auth/google?for=bills');
 $('billCheck').onclick=async()=>{
   $('billCheck').disabled=true;
@@ -261,7 +261,19 @@ $('billCheck').onclick=async()=>{
   $('billCheck').disabled=false;
   exchange();
 };
-$('billDisconnect').onclick=()=>{if(confirm('Stop reading bills from this account? Bills already on the list stay.'))act('/api/bills/disconnect',{},'Bill email disconnected')};
+$('billDisconnect').onclick=()=>{if(confirm('Stop reading bills and packages from this account? Items already on the list stay.'))act('/api/bills/disconnect',{},'Email disconnected')};
+
+/* A package is expected, not overdue. A shared TV gets no link, because it would leave the hub. */
+const billDue=dueHtml;
+dueHtml=task=>{
+  const parcel=task.package;
+  if(!parcel)return billDue(task);
+  const today=dateKey(new Date()),day=task.due?fmt(fromKey(task.due),{month:'short',day:'numeric'}):'';
+  const state=parcel.status==='delivered'?'Delivered '+day:task.done?'':parcel.kind==='label'?'Label bought':
+    task.due===today?(parcel.status==='out'?'Out for delivery today':'Arriving today'):!task.due?'On its way':task.due<today?'Was expected '+day:'Arriving '+day;
+  const track=isMember()&&/^https:\/\//.test(parcel.url)?'<a href="'+esc(parcel.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Track '+esc(task.text)+'">'+(parcel.kind==='label'?'Receipt':'Track')+'</a>':'';
+  return state||track?'<small class="due'+(!task.done&&task.due===today?' now':'')+'">'+esc(state)+(state&&track?' · ':'')+track+'</small>':'';
+};
 
 /* ---- Our photos ---- */
 
@@ -397,7 +409,7 @@ if(address.searchParams.has('bills')){
   const added=Number(address.searchParams.get('bills'))||0;
   address.searchParams.delete('bills');
   history.replaceState(null,'',address);
-  toast('Bill email connected. '+billNews(added));
+  toast('Email connected. '+billNews(added));
 }
 exchange();
 setInterval(()=>{if(!document.hidden)exchange()},EVERY);
