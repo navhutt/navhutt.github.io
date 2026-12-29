@@ -355,6 +355,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     async '/api/state'(session, url) {
       const value = await household.read();
       bills.checkSoon(value.mail);
+      nest.checkSoon(value.nest);
       return url.searchParams.get('rev') === String(value.rev) ? null : describe(value, session);
     },
     async '/api/calendars'() {
@@ -369,7 +370,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     },
     async '/api/home/devices'(session) {
       memberOnly(session);
-      return { devices: await nest.thermostats() };
+      return { devices: await nest.withHolds() };
     },
     async '/api/devices'(session) {
       memberOnly(session);
@@ -433,7 +434,16 @@ export async function createApp({ config, household, google, photoStorage, now =
     async '/api/home/thermostat'(session, input) {
       memberOnly(session);
       limiter.check(`thermostat:${session.hash}`, 20);
-      return nest.setThermostat(input);
+      return nest.setThermostat(input, session.name);
+    },
+    async '/api/home/here'(session) {
+      memberOnly(session);
+      limiter.check(`thermostat:${session.hash}`, 20);
+      return nest.imHome(session.name);
+    },
+    async '/api/home/release'(session, input) {
+      memberOnly(session);
+      return nest.release(input.id);
     },
     async '/api/home/disconnect'(session) {
       memberOnly(session);

@@ -126,7 +126,8 @@ export class FakeGoogle {
       const { command, params } = JSON.parse(options.body);
       this.commands.push(command.split('.').slice(-2).join('.'));
       const set = this.thermostat.traits['sdm.devices.traits.ThermostatTemperatureSetpoint'];
-      if (params.mode) this.thermostat.traits['sdm.devices.traits.ThermostatMode'].mode = params.mode;
+      if (command.includes('ThermostatEco')) this.thermostat.traits['sdm.devices.traits.ThermostatEco'] = { mode: params.mode };
+      else if (params.mode) this.thermostat.traits['sdm.devices.traits.ThermostatMode'].mode = params.mode;
       else Object.assign(set, params);
       return Response.json({});
     }

@@ -237,6 +237,33 @@ $('nestForm').addEventListener('submit',event=>{
   if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))return toast('That does not look like a project ID');
   location.assign('/auth/google?for=nest&project='+id);
 });
+/* On the front screen, because the person who needs it is the one Nest did not notice. */
+const hereRow=document.createElement('div');
+hereRow.className='card';hereRow.id='hereCard';hereRow.hidden=true;
+hereRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0';
+hereRow.innerHTML='<a href="/smart-home" style="color:inherit;text-decoration:none"><strong id="hereTitle">Thermostat</strong><br><span class="muted" id="hereText"></span></a><button class="iconbtn" id="imHome" type="button" style="flex:none">I’m home</button>';
+document.querySelector('.hero').before(hereRow);
+let hereAt=0;
+function showHere(devices){
+  const d=(devices||[]).find(item=>item.eco)||(devices||[])[0];
+  if(!d)return;
+  const targets=[['HEAT','HEATCOOL'].includes(d.mode)&&d.heatF,['COOL','HEATCOOL'].includes(d.mode)&&d.coolF].filter(Number.isFinite).map(t=>Math.round(t)+'°').join(' to ');
+  $('hereTitle').textContent=d.online===false?'Thermostat offline':d.eco?'Nest is in Eco':targets?'Set to '+targets:'Thermostat';
+  $('hereText').textContent=[Number.isFinite(d.temperatureF)?'Indoor '+Math.round(d.temperatureF)+'°':'',d.eco?'It may think nobody is home':d.hold?'Kept'+(d.hold.by?' by '+d.hold.by:'')+' until '+new Date(d.hold.until).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · ');
+  $('imHome').hidden=!d.eco&&!!d.hold;
+}
+async function checkHere(){
+  hereRow.hidden=!view?.nest||!isMember();
+  if(hereRow.hidden||document.hidden||Date.now()-hereAt<60000)return;
+  hereAt=Date.now();
+  try{showHere((await request('/api/home/devices')).devices)}catch(error){$('hereText').textContent=error.message}
+}
+$('imHome').onclick=async()=>{
+  $('imHome').disabled=true;
+  try{showHere((await request('/api/home/here',{})).devices);toast('Welcome home. Nest stays out of Eco for 24 hours.')}catch(error){toast(error.message)}finally{$('imHome').disabled=false}
+};
+setInterval(checkHere,5000);document.addEventListener('visibilitychange',checkHere);checkHere();
+
 $('nestDisconnect').onclick=()=>{if(confirm('Disconnect Nest for the whole household?'))act('/api/home/disconnect',{},'Nest disconnected')};
 
 /* ---- Bill emails ---- */

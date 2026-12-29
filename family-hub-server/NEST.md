@@ -20,10 +20,16 @@ This lets household members see and change the thermostat from the private Famil
 ## What it can do
 
 - Show the temperature, humidity and mode, and set heating or cooling between 55 and 85°F. Every change asks for confirmation.
-- It cannot turn the thermostat off, or change it while it is in Eco mode. Use Google Home for those.
+- **I’m home**, on the front screen, turns Eco off and goes back to the temperature that was set before. Setting a temperature does the same with a new one. Either way, for 24 hours Family Hub sets the temperature again if Nest switches back to Eco. A change made on the wall during that time is kept instead. To end it sooner, choose **Let Nest use Eco again**. That also comes first if you want Eco on purpose.
+- The check runs every 2 minutes, but on the free plan only while Family Hub is open on a phone, tablet or TV.
+- It cannot turn the thermostat off, or change Nest's own Home and Away. Use Google Home for those.
 - Only signed-in household members can use it. Paired TVs cannot see or change it.
 - Google allows about 5 changes a minute and 100 an hour.
 - Cameras and doorbells are not offered, even if you allow them on Google's page.
+
+## Stop Nest from choosing Away while someone is home
+
+Nest decides from its sensors and the phones it knows. In Google Home, under **Home settings, Presence sensing**, everyone who lives there turns on their own phone. To stop it altogether, turn off **Automatically switch to Eco when away** for the thermostat.
 
 ## If something goes wrong
 

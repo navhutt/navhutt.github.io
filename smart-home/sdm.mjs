@@ -13,13 +13,14 @@ export function normalizeDevice(d){
 export function thermostatPlan(device,input){
  if(device.type!=='THERMOSTAT')throw new SdmError('Device is not a thermostat');
  if(device.online===false)throw new SdmError('Thermostat is offline',409);
- if(device.eco)throw new SdmError('Thermostat is in Eco mode. Adjust it in Google Home first.',409);
  const {mode,heatF,coolF,confirmed}=input;
  if(confirmed!==true)throw new SdmError('Explicit confirmation required');
  if(!['HEAT','COOL','HEATCOOL'].includes(mode)||!device.availableModes.includes(mode))throw new SdmError('Unsupported thermostat mode');
  const heat=mode==='HEAT'||mode==='HEATCOOL',cool=mode==='COOL'||mode==='HEATCOOL';
  if((heat&&(!finite(heatF)||heatF<55||heatF>85))||(cool&&(!finite(coolF)||coolF<55||coolF>85))||(heat&&cool&&coolF-heatF<3))throw new SdmError('Temperature outside 55–85°F or heat/cool difference smaller than 3°F');
  const plan=[];
+ // Google refuses new temperatures in Eco, so choosing one leaves Eco first.
+ if(device.eco)plan.push({command:'sdm.devices.commands.ThermostatEco.SetMode',params:{mode:'OFF'}});
  if(mode!==device.mode)plan.push({command:'sdm.devices.commands.ThermostatMode.SetMode',params:{mode}});
  const name=mode==='HEAT'?'SetHeat':mode==='COOL'?'SetCool':'SetRange';
  plan.push({command:'sdm.devices.commands.ThermostatTemperatureSetpoint.'+name,params:{...(heat?{heatCelsius:c(heatF)}:{}),...(cool?{coolCelsius:c(coolF)}:{})}});
@@ -41,7 +42,9 @@ export function adapter(cfg,request=fetch){
  async function list(){let v=await call('enterprises/'+projectId+'/devices');return (v.devices||[]).map(normalizeDevice).filter(d=>d.id&&['THERMOSTAT','CAMERA','DOORBELL','DISPLAY'].includes(d.type))}
  async function execute(id,command,params){return call(path(id)+':executeCommand',{command,params})}
  async function thermostat(input){let d=await get(input.id),plan=thermostatPlan(d,input);for(const p of plan)await execute(input.id,p.command,p.params);return {accepted:true}}
+ /** Goes back to the temperature that was set before Eco. */
+ async function leaveEco(id){let d=await get(id);if(d.type!=='THERMOSTAT')throw new SdmError('Device is not a thermostat');if(d.online===false)throw new SdmError('Thermostat is offline',409);if(d.eco)await execute(id,'sdm.devices.commands.ThermostatEco.SetMode',{mode:'OFF'});return {accepted:true}}
  async function startCamera(id,offerSdp){if(typeof offerSdp!=='string'||offerSdp.length>65000||!/^v=0\r?\n/.test(offerSdp)||!offerSdp.endsWith('\n')||!offerSdp.includes('m=audio')||!offerSdp.includes('m=video')||!offerSdp.includes('m=application'))throw new SdmError('Invalid WebRTC offer');let d=await get(id);if(!['CAMERA','DOORBELL','DISPLAY'].includes(d.type)||!d.webrtc||d.online===false)throw new SdmError('Camera does not report available WebRTC access',409);let v=(await execute(id,'sdm.devices.commands.CameraLiveStream.GenerateWebRtcStream',{offerSdp})).results||{};if(typeof v.answerSdp!=='string'||typeof v.mediaSessionId!=='string'||!Number.isFinite(Date.parse(v.expiresAt)))throw new SdmError('Google did not return a valid camera stream',502);return v}
  async function stopCamera(id,mediaSessionId){await execute(id,'sdm.devices.commands.CameraLiveStream.StopWebRtcStream',{mediaSessionId})}
- return {list,thermostat,startCamera,stopCamera};
+ return {list,thermostat,leaveEco,startCamera,stopCamera};
 }
