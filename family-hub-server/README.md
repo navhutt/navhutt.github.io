@@ -48,7 +48,7 @@ You need an Azure subscription that you own and the Google Cloud project that Fa
 4. **Open the address it prints**, sign in, and choose **Connect Google Calendar**. Pick the account that can see all the family's calendars.
 5. **On each phone**, open the address in Safari, then **Share** and **Add to Home Screen**. **On the TV**, open the address followed by `/tv`.
 
-To update later, run `git pull` in that folder and start the script again with the same group and app name. Settings and sign-ins are kept. To remove everything, delete the resource group.
+To update later, also from a phone, open Cloud Shell, run `git pull` in that folder (or clone it again) and run `family-hub-server/infra/update.sh`. It finds the running hub, uploads the code and asks nothing. Run the setup script again only to change the plan, budget or family list; use the same group and app name. Settings and sign-ins are kept either way. To remove everything, delete the resource group.
 
 If Azure refuses the free plan for your subscription, use `basic`, or try another region.
 
