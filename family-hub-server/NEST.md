@@ -1,6 +1,6 @@
-# Connect a Nest thermostat
+# Connect a Nest thermostat and doorbell
 
-This lets household members see and change the thermostat from the private Family Hub. Google charges **US$5, once and non-refundable**, for access. Checked against Google's guides on 2026-12-26.
+This lets household members see and change the thermostat, and watch a Nest doorbell or camera live, from the private Family Hub. Google charges **US$5, once and non-refundable**, for access. Checked against Google's guides on 2026-12-26.
 
 ## Before you pay
 
@@ -14,7 +14,7 @@ This lets household members see and change the thermostat from the private Famil
 2. **Copy the client ID.** In [Google Cloud, Clients](https://console.cloud.google.com/auth/clients), open the client made for the private server and copy its **Client ID**. Do not copy the secret.
 3. **Register.** Open the [Device Access Console](https://console.nest.google.com/device-access), accept the terms, and pay the $5.
 4. **Create a project there.** Choose **Create project**, name it, paste the client ID, and leave events **disabled**. Copy the **Project ID**, a long code with dashes. It is not a password.
-5. **Connect.** In the private Family Hub, open **Settings, Smart home**, paste the project ID, and choose **Connect Nest**. Sign in with the account that owns the devices, and allow **only the thermostat** for now. Google warns that the app is unverified, because it is your own. Choose **Advanced**, then continue.
+5. **Connect.** In the private Family Hub, open **Settings, Smart home**, paste the project ID, and choose **Connect Nest**. Sign in with the account that owns the devices, and allow the thermostat and any camera the household may watch. Google warns that the app is unverified, because it is your own. Choose **Advanced**, then continue.
 6. **Check it.** The thermostat page opens. Compare the temperature with the one on the wall before changing anything.
 
 ## What it can do
@@ -23,7 +23,9 @@ This lets household members see and change the thermostat from the private Famil
 - It cannot turn the thermostat off, or change it while it is in Eco mode. Use Google Home for those.
 - Only signed-in household members can use it. Paired TVs cannot see or change it.
 - Google allows about 5 changes a minute and 100 an hour.
-- Cameras and doorbells are not offered, even if you allow them on Google's page.
+- **Live view:** on the same page, choose **Start live view**. It ends after five minutes at most, starts muted, and nothing is recorded. Video goes from Google straight to the phone. Paired TVs cannot see it.
+- **Adding a doorbell later:** switch it on for this app on [Google's Nest permissions page](https://nestservices.google.com/partnerconnections). If that does not work, choose **Disconnect Nest** and connect again. Google's [supported devices](https://developers.google.com/nest/device-access/supported-devices) do not name the 3rd generation wired doorbell, and owners report mixed results. If it is missing from Google's list, it cannot be added.
+- There are no doorbell-press or motion alerts.
 
 ## If something goes wrong
 

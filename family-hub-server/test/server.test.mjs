@@ -226,7 +226,7 @@ test('a refused calendar says why, and keeps the person signed in', stopAfter(as
 const PROJECT = '32c4c2bc-fe0d-461b-b51c-f3885afff2f0';
 const connectNest = client => client.signIn(ALEX, `/auth/google?for=nest&project=${PROJECT}`);
 
-test('members can connect Nest and set the thermostat, and cameras stay out', stopAfter(async () => {
+test('members can connect Nest and set the thermostat', stopAfter(async () => {
   const alex = await signedIn();
   assert.equal((await alex.get('/api/home/devices')).body.code, 'nest_missing');
   assert.equal((await connectNest(alex)).headers.get('location'), '/smart-home');
@@ -234,20 +234,39 @@ test('members can connect Nest and set the thermostat, and cameras stay out', st
 
   const sam = await signedIn(SAM);
   const { body } = await sam.get('/api/home/devices');
-  assert.deepEqual(body.devices.map(({ id, label, heatF }) => [id, label, heatF]), [['t1', 'Hallway', 68]]);
+  assert.deepEqual(body.devices.map(({ id, label, heatF }) => [id, label, heatF]), [['t1', 'Hallway', 68], ['d1', 'Front door', null]]);
   const change = { id: 't1', mode: 'HEAT', heatF: 70 };
   assert.equal((await sam.post('/api/home/thermostat', change)).status, 400);
   assert.equal((await sam.post('/api/home/thermostat', { ...change, heatF: 99, confirmed: true })).status, 400);
   assert.deepEqual(hub.fake.commands, []);
   assert.equal((await sam.post('/api/home/thermostat', { ...change, confirmed: true })).status, 200);
   assert.deepEqual(hub.fake.commands, ['ThermostatTemperatureSetpoint.SetHeat']);
-  assert.equal((await sam.post('/api/home/camera/start', {})).status, 404);
 
   const saved = await readFile(hub.config.dataFile, 'utf8');
   assert.equal(saved.includes('nest-secret'), false);
   await alex.post('/api/home/disconnect');
   assert.equal((await sam.get('/api/home/devices')).status, 409);
   assert.ok(hub.fake.requests.some(({ path, body: sent }) => path === '/revoke' && sent.includes('nest-secret')));
+}));
+
+test('members can watch the doorbell, and only end their own view', stopAfter(async () => {
+  const alex = await signedIn();
+  await connectNest(alex);
+  const sam = await signedIn(SAM);
+  const offerSdp = 'v=0\r\nm=audio 9\r\nm=video 9\r\nm=application 9\r\n';
+  assert.equal((await alex.post('/api/home/camera/start', { id: 'd1', offerSdp: 'nonsense' })).status, 400);
+  assert.equal((await alex.post('/api/home/camera/start', { id: 't1', offerSdp })).status, 409);
+  const { status, body } = await alex.post('/api/home/camera/start', { id: 'd1', offerSdp });
+  assert.equal(status, 200);
+  assert.equal(body.answerSdp, 'v=0\r\na=candidate:1 1 udp 1 1.2.3.4 9 typ host\r\na=sendonly\r\n');
+  assert.equal('mediaSessionId' in body, false);
+
+  await sam.post('/api/home/camera/stop', { sessionId: body.sessionId });
+  assert.equal(hub.fake.stopped, undefined);
+  const next = await alex.post('/api/home/camera/start', { id: 'd1', offerSdp });
+  assert.equal(hub.fake.stopped, 'media-1');
+  await alex.post('/api/home/camera/stop', { sessionId: next.body.sessionId });
+  assert.equal(hub.fake.stopped, 'media-3');
 }));
 
 test('visitors and TVs cannot reach the thermostat or connect Nest', stopAfter(async () => {
@@ -259,6 +278,8 @@ test('visitors and TVs cannot reach the thermostat or connect Nest', stopAfter(a
     assert.equal((await client.get('/api/home/devices')).status, status);
     assert.equal((await client.post('/api/home/thermostat', { id: 't1' })).status, status);
     assert.equal((await client.post('/api/home/disconnect')).status, status);
+    assert.equal((await client.post('/api/home/camera/start', { id: 'd1' })).status, status);
+    assert.equal((await client.post('/api/home/camera/stop', { sessionId: 'x' })).status, status);
     assert.equal((await client.fetch('/smart-home')).headers.get('location'), '/');
     assert.equal((await client.fetch(`/auth/google?for=nest&project=${PROJECT}`)).headers.get('location'), '/');
   }

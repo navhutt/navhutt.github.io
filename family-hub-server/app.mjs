@@ -369,7 +369,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     },
     async '/api/home/devices'(session) {
       memberOnly(session);
-      return { devices: await nest.thermostats() };
+      return { devices: await nest.visible() };
     },
     async '/api/devices'(session) {
       memberOnly(session);
@@ -434,6 +434,16 @@ export async function createApp({ config, household, google, photoStorage, now =
       memberOnly(session);
       limiter.check(`thermostat:${session.hash}`, 20);
       return nest.setThermostat(input);
+    },
+    async '/api/home/camera/start'(session, input) {
+      memberOnly(session);
+      limiter.check(`camera:${session.hash}`, 20);
+      return nest.startCamera(session.hash, input);
+    },
+    async '/api/home/camera/stop'(session, input) {
+      memberOnly(session);
+      await nest.stopCamera(session.hash, input);
+      return { ok: true };
     },
     async '/api/home/disconnect'(session) {
       memberOnly(session);

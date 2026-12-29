@@ -29,7 +29,7 @@ export class FakeGoogle {
     this.nestTokens = [];
     this.commands = [];
     const trait = name => `sdm.devices.traits.${name}`;
-    this.doorbell = { name: 'enterprises/p/devices/d1', type: 'sdm.devices.types.DOORBELL', traits: {} };
+    this.doorbell = { name: 'enterprises/p/devices/d1', type: 'sdm.devices.types.DOORBELL', traits: { [trait('Info')]: { customName: 'Front door' }, [trait('CameraLiveStream')]: { supportedProtocols: ['WEB_RTC'] } } };
     this.thermostat = {
       name: 'enterprises/p/devices/t1',
       type: 'sdm.devices.types.THERMOSTAT',
@@ -125,12 +125,20 @@ export class FakeGoogle {
     if (url.endsWith(':executeCommand')) {
       const { command, params } = JSON.parse(options.body);
       this.commands.push(command.split('.').slice(-2).join('.'));
+      if (command.endsWith('GenerateWebRtcStream')) {
+        const answerSdp = this.answerCamera ? await this.answerCamera(params.offerSdp) : 'v=0\r\na=candidate: 1 udp 1 1.2.3.4 9 typ host\r\na=sendrecv\r\n';
+        return Response.json({ results: { answerSdp, mediaSessionId: `media-${this.commands.length}`, expiresAt: new Date(Date.now() + 300_000).toISOString() } });
+      }
+      if (command.endsWith('StopWebRtcStream')) {
+        this.stopped = params.mediaSessionId;
+        return Response.json({});
+      }
       const set = this.thermostat.traits['sdm.devices.traits.ThermostatTemperatureSetpoint'];
       if (params.mode) this.thermostat.traits['sdm.devices.traits.ThermostatMode'].mode = params.mode;
       else Object.assign(set, params);
       return Response.json({});
     }
-    return Response.json(this.thermostat);
+    return Response.json(url.endsWith('/d1') ? this.doorbell : this.thermostat);
   }
 }
 

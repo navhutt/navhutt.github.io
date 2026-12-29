@@ -10,7 +10,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 - **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
 - **Bills from email (optional):** a member connects one Gmail account, read-only, under Settings. Each bill becomes a to-do, and shows on the calendar when the email gives a due date. See [Bill emails](#bill-emails).
 - **Packages from email (optional):** the same Gmail connection turns shipping emails into to-dos with a tracking link. See [Package emails](#package-emails).
-- **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
+- **Nest thermostat (optional):** members can see and change it, and watch a Nest doorbell or camera live. See [Connect Nest](NEST.md).
 
 It has no npm dependencies.
 

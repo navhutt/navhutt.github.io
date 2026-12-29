@@ -56,13 +56,13 @@ export function stampWorker(worker, read) {
   return worker.replace(CACHE_NAME, `const CACHE = 'family-hub-${hash.digest('hex').slice(0, 12)}'`);
 }
 
-/** Turns the Home Control demo into the household's thermostat page. */
+/** Turns the Home Control demo into the household's thermostat and camera page. */
 export function privateHomePage(html) {
   return [
     ['data-mode="demo"', 'data-mode="live"'],
     ["fetch('/api/'+path", "fetch('/api/home/'+path"],
     ['https://navhutt.github.io/family-hub/', '/'],
-    ['Thermostats and cameras, together.', 'Your thermostat, for everyone at home.'],
+    ['Thermostats and cameras, together.', 'Your thermostat and front door, for everyone at home.'],
     ['</head>', '<link rel="stylesheet" href="/home.css">\n</head>'],
   ].reduce((page, [from, to]) => replaceOnce(page, from, to), html);
 }
