@@ -225,7 +225,7 @@ homeCard.className='card';
 homeCard.id='homeCard';
 homeCard.innerHTML='<h2>Smart home</h2><p class="muted" id="nestStatus"></p><div id="nestOff"><p class="muted">Connect a Nest thermostat with the project ID from Google’s <a href="https://console.nest.google.com/device-access" target="_blank" rel="noopener">Device Access Console</a>. <a href="https://github.com/navhutt/navhutt.github.io/blob/main/family-hub-server/NEST.md" target="_blank" rel="noopener">See the steps</a>.</p>'+
   '<form class="inline" id="nestForm"><input id="nestProject" required maxlength="60" autocomplete="off" spellcheck="false" placeholder="Project ID" aria-label="Device Access project ID"><button class="smallbtn">Connect Nest</button></form></div>'+
-  '<div class="quick" id="nestOn"><a class="iconbtn smart-home-link" href="/smart-home">Open thermostat</a><button class="subtle" id="nestDisconnect" type="button">Disconnect Nest</button></div>';
+  '<div class="quick" id="nestOn"><a class="iconbtn smart-home-link" href="/smart-home">Open smart home</a><button class="subtle" id="nestDisconnect" type="button">Disconnect Nest</button></div>';
 document.querySelector('#settingsScreen .settings-grid').append(homeCard);
 function showNest(){
   $('nestStatus').textContent=view?.nest?'Your Nest thermostat is connected.':'No Nest devices are connected.';
