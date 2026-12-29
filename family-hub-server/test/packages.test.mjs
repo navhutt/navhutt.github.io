@@ -34,6 +34,17 @@ test('reads a label bought from Pirate Ship', () => {
   assert.deepEqual(read('Pirate Ship <support@pirateship.com>', 'USPS is raising rates', 'Ahoy'), []);
 });
 
+test('tells a package this household sent through Pirate Ship from one it receives', () => {
+  const email = { from: '"Example Sender" <ship@pirateship.com>', subject: 'Your shipment is on its way!', received: RECEIVED, mailbox: 'home@example.com',
+    text: `Dear Sam, your package will ship on 12/29/26 via UPS® Ground. Shipped To: 1 Example Rd Track Your Shipment: ${UPS}` };
+  const one = to => readPackages({ ...email, to })[0];
+  assert.deepEqual([one('Sam Example <sam@example.com>').kind, one('Sam Example <sam@example.com>').shop], ['sent', 'Sam Example']);
+  assert.deepEqual([one('Home <home@example.com>').kind, one('Home <home@example.com>').shop], ['package', 'Example Sender']);
+  const draft = start();
+  savePackages(draft, [{ id: 's', received: RECEIVED, packages: [one('Sam Example <sam@example.com>')] }], RECEIVED);
+  assert.equal(draft.tasks[0].text, 'Package to Sam Example (UPS)');
+});
+
 test('leaves out emails without a tracking number, and ones that do not say which box arrived', () => {
   assert.deepEqual(read('Food <a@food.test>', 'Details of your no-contact delivery', 'Order 387316000000'), []);
   assert.deepEqual(read('Shop <a@shop.test>', 'Great gifts delivered instantly', 'Shop now'), []);

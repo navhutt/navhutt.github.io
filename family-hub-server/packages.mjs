@@ -99,12 +99,12 @@ function findShop(from, subject, text) {
  * Returns the packages an email is about, as { key, carrier, number, url, shop, fromShop, kind, status, due }.
  * `due` is '' when the email gives no day. Order confirmations and food deliveries have no tracking number, so they give none.
  */
-export function readPackages({ from = '', subject = '', text = '', received }, timeZone = 'America/Chicago') {
+export function readPackages({ from = '', to = '', mailbox = '', subject = '', text = '', received }, timeZone = 'America/Chicago') {
   const all = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[*|_]/g, ' ').replace(/\s+/g, ' ');
-  if (PIRATE_SHIP.test(from)) {
-    const receipt = all.match(/\bPayment Receipt #(\d{6,12})\b/)?.[1];
+  const receipt = PIRATE_SHIP.test(from) && all.match(/\bPayment Receipt #(\d{6,12})\b/)?.[1];
+  if (receipt) {
     const label = all.match(/\bLabel \[? ?([^:$[\]]{1,50}): (\d{1,4}) Label Batch\b/);
-    if (!receipt || !label) return [];
+    if (!label) return [];
     const url = `https://ship.pirateship.com/reports/receipt?id=${receipt}`;
     return [{ key: `Pirate Ship ${receipt}`, carrier: 'Pirate Ship', number: receipt, url, shop: label[1].trim(), kind: 'label', count: Number(label[2]), status: 'label', due: '' }];
   }
@@ -114,13 +114,17 @@ export function readPackages({ from = '', subject = '', text = '', received }, t
   // An email that lists several numbers does not say which one of them arrived.
   if (!status || (status === 'delivered' && numbers.length > 1)) return [];
   const due = status === 'delivered' || status === 'out' ? localDay(received, timeZone) : findArrival(`${subject} ${all}`, received, timeZone);
-  const kind = /\breturn\b/i.test(subject) ? 'return' : 'package';
+  // A tracking email addressed to someone else is the copy Pirate Ship sends of a package this household shipped.
+  const sent = PIRATE_SHIP.test(from) && mailbox && to && !to.toLowerCase().includes(mailbox.toLowerCase());
+  const kind = sent ? 'sent' : /\breturn\b/i.test(subject) ? 'return' : 'package';
+  const shop = sent ? findSender(to, '', '') : findShop(from, subject, all);
   const fromShop = !CARRIER_ADDRESS.test(from);
-  return numbers.map(item => ({ key: `${item.carrier} ${item.number}`, ...item, shop: findShop(from, subject, all), fromShop, kind, status, due }));
+  return numbers.map(item => ({ key: `${item.carrier} ${item.number}`, ...item, shop, fromShop, kind, status, due }));
 }
 
 function wording({ kind, shop, carrier, count }) {
   if (kind === 'label') return `Drop off ${count > 1 ? `${count} packages` : 'package'}: ${shop} (Pirate Ship)`;
+  if (kind === 'sent') return `Package to ${shop} (${carrier})`;
   if (kind === 'return') return `Return to ${shop || 'shop'} (${carrier})`;
   if (!shop) return `${carrier} package`;
   return carrier === 'Amazon' ? shop : `${shop} package (${carrier})`;

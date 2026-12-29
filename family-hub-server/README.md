@@ -79,6 +79,7 @@ Nothing extra to connect: these come from the account under **Bills and packages
 
 - **Incoming packages:** an email with a UPS, USPS or FedEx tracking number, or an Amazon order, becomes one to-do. Later emails move its arrival day, and the delivery email ticks it off.
 - **Labels from Pirate Ship:** Pirate Ship has no public API, so its receipt email adds a “Drop off package” to-do. The receipt has no tracking number, so tick it off yourself.
+- **Tracking for packages you send:** in Pirate Ship, open **Settings**, **Tracking Emails**, and add the connected Gmail address under **Send copies to (BCC)**. Enter the recipient's email when you buy a label, because Pirate Ship sends nothing without one. The copy adds a “Package to …” to-do with a tracking link. Tick it off yourself: the carrier tells the recipient, not you, when it arrives.
 - Status comes only from emails. The server does not ask the carriers, and a shop that sends no tracking number is left out.
 - Tracking links are built from the number, never copied from the email.
 - “Today” and “tomorrow” use the `HUB_TIME_ZONE` setting, `America/Chicago` unless you change it.

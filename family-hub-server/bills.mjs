@@ -146,7 +146,7 @@ export function openEmail(message) {
   };
   visit(message.payload);
   const text = `${bodies['text/plain']} ${htmlText(bodies['text/html'])}`.replace(/[\u200b-\u200f\u034f\u00ad\ufeff]/g, '').replace(/\s+/g, ' ');
-  return { from: header('from'), subject: header('subject'), text, received: Number(message.internalDate) };
+  return { from: header('from'), to: header('to'), subject: header('subject'), text, received: Number(message.internalDate) };
 }
 
 export class Bills {
@@ -184,7 +184,7 @@ export class Bills {
         return fresh.map(id => ({ id, ...opened.get(id) }));
       };
       const found = (await read(BILL_SEARCH, mail.seen)).map(email => ({ ...email, bill: readBill(email) }));
-      const shipping = (await read(PACKAGE_SEARCH, mail.packagesSeen)).map(email => ({ ...email, packages: readPackages(email, this.timeZone) }));
+      const shipping = (await read(PACKAGE_SEARCH, mail.packagesSeen)).map(email => ({ ...email, packages: readPackages({ ...email, mailbox: mail.email }, this.timeZone) }));
       return found.length || shipping.length ? await this.save(mail.token, found, shipping) : 0;
     } catch (error) {
       if (error instanceof ReconnectError) {
