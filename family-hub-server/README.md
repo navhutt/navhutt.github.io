@@ -9,6 +9,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 
 - **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
 - **Bills from email (optional):** a member connects one Gmail account, read-only, under Settings. Each bill becomes a to-do, and shows on the calendar when the email gives a due date. See [Bill emails](#bill-emails).
+- **Packages from email (optional):** the same Gmail connection turns shipping emails into to-dos with a tracking link. See [Package emails](#package-emails).
 - **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
 
 It has no npm dependencies.
@@ -71,6 +72,17 @@ The server then checks at most every half hour, while a phone or TV has Family H
 - It goes by common phrases in English and US-style dates, so it can miss a bill or misread one. Check the email before you pay, also because a fake bill would be listed like a real one.
 - Two members' mailboxes cannot be connected at once. Forward bills to the connected account instead.
 - Google ends all of an account's permissions together. If the same account also gives the calendar, disconnecting one only deletes the server's copy of that permission.
+
+## Package emails
+
+Nothing extra to connect: these come from the account under **Bills and packages from email**.
+
+- **Incoming packages:** an email with a UPS, USPS or FedEx tracking number, or an Amazon order, becomes one to-do. Later emails move its arrival day, and the delivery email ticks it off.
+- **Labels from Pirate Ship:** Pirate Ship has no public API, so its receipt email adds a “Drop off package” to-do. The receipt has no tracking number, so tick it off yourself.
+- Status comes only from emails. The server does not ask the carriers, and a shop that sends no tracking number is left out.
+- Tracking links are built from the number, never copied from the email.
+- “Today” and “tomorrow” use the `HUB_TIME_ZONE` setting, `America/Chicago` unless you change it.
+- A finished package leaves the list after a week. One you remove does not come back.
 
 ## Security limits
 
