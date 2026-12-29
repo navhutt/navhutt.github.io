@@ -37,7 +37,18 @@ const CHARLIE_LINES=[
   'I brought snacks. It is grass.',
   'Storm coming? Face it together. Bison rule.',
   'No rush. Best things move slow.',
-  'I do not fit through the door. I came anyway.'
+  'I do not fit through the door. I came anyway.',
+  // True ones, from terrybisonranch.com, cheyenne.org, nps.gov and doi.gov.
+  'My ranch sits right on the Wyoming and Colorado line. I snack in both states.',
+  'My ranch gave wagon tours in 1993. We charged the wagons. Now there is a train.',
+  'Ride the train at my ranch and you can feed us by hand. I recommend this.',
+  'More than two thousand bison at my ranch. I know all the good ones.',
+  'I can run 35 miles an hour. I choose not to.',
+  'Big bull bison: two thousand pounds, six feet tall. All of it charm.',
+  'Bison babies are orange. People call them red dogs. Do not tell Barry.',
+  'I am the national mammal since 2016. No autographs before breakfast.',
+  'Biggest land mammal in North America. Also the most huggable. Do not test this.',
+  'If my tail goes straight up, give me room. That is not a wave.'
 ];
 const CHARLIE=`<svg viewBox="0 0 270 190" aria-hidden="true"><g stroke="#2a1a12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
 <path class="tail" d="M246 78q17 8 13 38" fill="none" stroke-width="7"/><path d="M259 112l-5 17 11-3Z" fill="#2a1a12"/>
