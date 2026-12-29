@@ -1,8 +1,8 @@
 /* Keeps a copy of the app's own files, so it opens at once, even offline. Google and weather requests are never handled or stored here. */
 // Named after the files' contents. After changing any of them, run `npm run stamp` in family-hub-server, or phones keep the old copy.
-const CACHE = 'family-hub-9c1ecb329012';
+const CACHE = 'family-hub-83da968297ca';
 const PAGE = './index.html';
-const FILES = [PAGE, './themes.css?v=3', './weather-themes.css?v=2', './atmosphere.css?v=3', './app.css?v=2', './pebble.css?v=2', './skies.css?v=1', './polish.css?v=3', './skies.js?v=2', './pebble.js?v=2', './fonts/instrument-serif.woff2', './fonts/instrument-serif-italic.woff2', './manifest.webmanifest', './icons/icon-192.png', './scenes/snow.jpg', './scenes/rockies.jpg', './scenes/yellowstone.jpg', './scenes/fire.jpg', './scenes/flight.jpg', './scenes/aurora.jpg', './scenes/thumbs/flight.jpg', './scenes/thumbs/aurora.jpg', './scenes/thumbs/rockies.jpg', './scenes/thumbs/snow.jpg', './scenes/thumbs/yellowstone.jpg', './scenes/thumbs/fire.jpg'];
+const FILES = [PAGE, './themes.css?v=3', './weather-themes.css?v=2', './atmosphere.css?v=3', './app.css?v=2', './pebble.css?v=3', './skies.css?v=1', './polish.css?v=3', './skies.js?v=2', './pebble.js?v=3', './fonts/instrument-serif.woff2', './fonts/instrument-serif-italic.woff2', './manifest.webmanifest', './icons/icon-192.png', './scenes/snow.jpg', './scenes/rockies.jpg', './scenes/yellowstone.jpg', './scenes/fire.jpg', './scenes/flight.jpg', './scenes/aurora.jpg', './scenes/thumbs/flight.jpg', './scenes/thumbs/aurora.jpg', './scenes/thumbs/rockies.jpg', './scenes/thumbs/snow.jpg', './scenes/thumbs/yellowstone.jpg', './scenes/thumbs/fire.jpg'];
 
 self.addEventListener('install', event => {
   // "reload" skips the browser's own cache, which could still hold files from the previous release.

@@ -4,7 +4,7 @@
 .pebble svg{display:block;width:100%;height:100%;overflow:visible;transform:translateY(110%);animation:pebbleSneak var(--stay) ease-in-out both}
 .pebble[data-side="left"] svg{scale:-1 1}
 .pebble .wave{transform-box:fill-box;transform-origin:0% 100%;animation:pebbleWave .5s ease-in-out 4s 8 alternate}
-:is(.pebble,.charlie) p{position:absolute;right:20%;bottom:108%;margin:0;padding:.55em .9em;width:max-content;max-width:min(66vw,20em);border-radius:1.1em 1.1em .2em 1.1em;background:#fff8ea;color:#33261c;border:1px solid #c9a57a;box-shadow:0 6px 20px #0004;font-size:max(15px,2vh);line-height:1.35;font-weight:600;opacity:0;animation:pebbleSay calc(var(--stay) - 5s) ease 3.8s both}
+:is(.pebble,.charlie,.barry) p{position:absolute;right:20%;bottom:108%;margin:0;padding:.55em .9em;width:max-content;max-width:min(66vw,20em);border-radius:1.1em 1.1em .2em 1.1em;background:#fff8ea;color:#33261c;border:1px solid #c9a57a;box-shadow:0 6px 20px #0004;font-size:max(15px,2vh);line-height:1.35;font-weight:600;opacity:0;animation:pebbleSay calc(var(--stay) - 5s) ease 3.8s both}
 .pebble[data-side="left"] p{right:auto;left:20%;border-radius:1.1em 1.1em 1.1em .2em}
 .pebble p span{color:#a8642a;margin-right:.35em}
 /* Peek over the edge, duck, then come all the way up. */
@@ -48,3 +48,27 @@
 @keyframes flameBurst{0%{opacity:0;transform:scale(.1,.4)}14%,80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.3,.5)}}
 @keyframes flameFlicker{from{transform:scaleY(.86)}to{transform:scaleY(1.14)}}
 @media(prefers-reduced-motion:reduce){.charlie{animation:pebbleFade var(--stay) ease both}.charlie :is(svg,.leg,.tail){animation:none}.dangler{display:none}}
+/* Barry stops --go to the left of the right edge. Dog, toy and words share one 15 second clock. */
+.barry{--p:max(96px,15vh);--w:calc(var(--p)*1.39);--go:min(34vw,560px);position:fixed;bottom:var(--dock,0px);left:0;right:0;height:var(--p);overflow:visible;z-index:21;pointer-events:none}
+.barry .dog{position:absolute;right:0;bottom:0;width:var(--w);height:var(--p);animation:barryRun var(--stay) linear both}
+.barry .dog>svg{display:block;width:100%;height:100%;overflow:visible;animation:barryTurn var(--stay) steps(1) both}
+.barry .leg{transform-box:fill-box;transform-origin:50% 0;animation:barryStride .16s ease-in-out 17 alternate,barryStride .16s ease-in-out 10.950s 30 alternate}
+.barry .leg.b{animation-name:barryStrideB,barryStrideB}
+.barry .tail{transform-box:fill-box;transform-origin:0 100%;animation:barryWag .16s ease-in-out infinite alternate}
+.barry .head{transform-origin:100px 90px;animation:barryHead var(--stay) ease-in-out both}
+.barry .held{animation:barryHeld var(--stay) steps(1) both}
+.barry .tongue{animation:barryTongue var(--stay) steps(1) both}
+.barry .toy{position:absolute;right:calc(var(--go) + var(--w)*.86);bottom:0;width:calc(var(--p)*.44);height:calc(var(--p)*.22);overflow:visible;animation:barryToss var(--stay) linear both}
+.barry .spin{animation:barrySpin 2.250s ease-out both}
+.barry p{right:calc(var(--go) - 2vw);bottom:112%;max-width:min(58vw,18em);animation:pebbleSay 6.500s ease 4.400s both}
+@keyframes barryRun{0%,4%{transform:translateX(110%)}18%{transform:translateX(calc(var(--go)*-1))}28%,30%{transform:translateX(calc(var(--go)*-1))}32%{transform:translate(calc(var(--go)*-1),-16%)}34%{transform:translateX(calc(var(--go)*-1))}36%{transform:translate(calc(var(--go)*-1),-16%)}38%,73%{transform:translateX(calc(var(--go)*-1))}92%,100%{transform:translateX(115%)}}
+@keyframes barryTurn{0%{transform:none}73%,100%{transform:scaleX(-1)}}
+@keyframes barryStride{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes barryStrideB{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}
+@keyframes barryWag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes barryHead{0%,19%{transform:none}23%,25%{transform:rotate(-42deg)}29%,44%{transform:none}48%,54%{transform:rotate(9deg)}58%,100%{transform:none}}
+@keyframes barryHeld{0%{visibility:hidden}24%,100%{visibility:visible}}
+@keyframes barryTongue{0%{visibility:visible}24%,100%{visibility:hidden}}
+@keyframes barryToss{0%{transform:translate(70vw,-60vh);animation-timing-function:cubic-bezier(.4,0,1,.8)}6%{transform:translate(34vw,0);animation-timing-function:cubic-bezier(.2,.6,.6,1)}8.500%{transform:translate(19vw,-22vh);animation-timing-function:cubic-bezier(.4,0,.8,.6)}11%{transform:translate(7vw,0);animation-timing-function:cubic-bezier(.2,.6,.6,1)}12.500%{transform:translate(3vw,-6vh);animation-timing-function:ease-in}14%,23.900%{transform:none;visibility:visible}24%,100%{transform:none;visibility:hidden}}
+@keyframes barrySpin{from{transform:rotate(900deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.barry{animation:pebbleFade var(--stay) ease both}.barry .toy{display:none}.barry .dog{animation:none;transform:translateX(calc(var(--go)*-1))}.barry :is(.dog>svg,.leg,.tail,.head,.held){animation:none}.barry .tongue{display:none}}

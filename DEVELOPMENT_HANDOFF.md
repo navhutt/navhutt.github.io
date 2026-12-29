@@ -49,7 +49,7 @@ Baby log (v0.10): one tap records a feed or a diaper change, and `renderBaby` sh
 
 Speed (v0.11): the app opens from its saved copy instead of waiting for the network, which matters most when the free Azure plan has put the private server to sleep. A new release shows at the second open. **After changing any file listed in `sw.js`, run `npm run stamp` in `family-hub-server`**, or phones keep the old version; `npm test` checks this for the public app, and the private server does it by itself. Card blur is off while snow or rain falls.
 
-Easter egg (v0.9): `pebble.js` and `pebble.css` bring in a small visitor a few times a day. It is meant to stay a surprise, so keep it out of the app's visible text and the user README. The comments in `pebble.js` say how to call it.
+Easter egg (v0.9): `pebble.js` and `pebble.css` bring in a small visitor a few times a day. It is meant to stay a surprise, so keep it out of the app's visible text and the user README. The comments in `pebble.js` say how to call it. Barry, a German shepherd who chases a ball or a stick, joined on 2026-12-29 at the owner's request.
 
 Verification: v0.8 was checked in desktop Chrome at 1920x1080, 3840x2160 and 390x844 with sample weather. JS syntax and simulated interactions tested (manual theme weather, temperature display, animation particle counts, settings persistence, reduced-motion CSS, weather polling pause). Actual weather reception on the TV, performance on the TV, Google authorization and device compatibility are NOT yet confirmed. Never claim them as verified.
 
