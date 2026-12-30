@@ -174,3 +174,8 @@ html dialog,html:not([data-theme="light"]) dialog{background:var(--bg)}
 #taskForm2 #taskDue2{flex:0 1 150px}
 .tv .due{font-size:calc(14*var(--u))}
 .tv .set-due{display:none}
+/* Drawn here because the phone's own unticked box is solid black in dark themes and looks filled in. */
+.task input[type=checkbox],.calcheck input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;margin:0;border:2px solid var(--green);border-radius:6px;background:transparent}
+.task input[type=checkbox]:checked,.calcheck input[type=checkbox]:checked{background:var(--green)}
+.task input[type=checkbox]:checked::before,.calcheck input[type=checkbox]:checked::before{content:"";width:.3em;height:.6em;border:solid var(--bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+@media(forced-colors:active){.task input[type=checkbox],.calcheck input[type=checkbox]{-webkit-appearance:auto;appearance:auto}}
