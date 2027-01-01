@@ -10,6 +10,7 @@ Runs [Family Hub](../family-hub/) for one household, at its own private address.
 - **Our photos:** members add their own pictures under Settings, and the “Our photos” look shows a new one every 15 minutes. Upright photos appear whole on a TV. Only signed-in devices can open them.
 - **Bills from email (optional):** a member connects one Gmail account, read-only, under Settings. Each bill becomes a to-do, and shows on the calendar when the email gives a due date. See [Bill emails](#bill-emails).
 - **Packages from email (optional):** the same Gmail connection turns shipping emails into to-dos with a tracking link. See [Package emails](#package-emails).
+- **Main quote:** members can replace the Bible verse with their own quote, in Settings or by email. See [Change the quote by email](#change-the-quote-by-email).
 - **Nest thermostat (optional):** members can see and change it. See [Connect a Nest thermostat](NEST.md). Cameras are not part of it yet.
 
 It has no npm dependencies.
@@ -84,6 +85,22 @@ Nothing extra to connect: these come from the account under **Bills and packages
 - Tracking links are built from the number, never copied from the email.
 - “Today” and “tomorrow” use the `HUB_TIME_ZONE` setting, `America/Chicago` unless you change it.
 - A finished package leaves the list after a week. One you remove does not come back.
+
+## Change the quote by email
+
+Uses the Gmail account under **Bills and packages from email**. Send that account an email, also from itself, with the subject **Family quote**:
+
+```text
+Any quote you like,
+on one line or several.
+- Who said it
+```
+
+- A short one fits in the subject: `Family quote: Be kind. - Grandma`. Send `Family quote: off` to bring the Bible verses back.
+- It shows within about two minutes while a phone or TV has Family Hub open, otherwise soon after the next open. The newest change wins.
+- Only an address in `HUB_MEMBERS`, or the connected account itself, can do this, and only when Gmail confirms the sender (DMARC). Other emails are ignored.
+- A quote longer than 280 characters is cut short.
+- A text message sent to an email address comes from the phone company's address, so it is ignored. Real texting would need a paid phone number service.
 
 ## Security limits
 

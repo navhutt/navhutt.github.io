@@ -1,7 +1,7 @@
 'use strict';
 /* Connects the Family Hub page to the private household server.
    Runs after the main script in family-hub/index.html and replaces a few of its functions:
-   save, pages, sync, dueHtml and updateSignIn. The page itself keeps working as a public demo without this file. */
+   save, pages, sync, dueHtml, renderVerse and updateSignIn. The page itself keeps working as a public demo without this file. */
 (() => {
 const STORE='family-hub-live',LISTS=['tasks','shopping','events','logs'],VALUES=['meal','name'],EVERY=15000,PATIENCE=30000;
 const blank=()=>({tasks:[],shopping:[],events:[],logs:[],meal:'',name:''});
@@ -73,6 +73,7 @@ function show(){
   document.body.classList.toggle('hub-display',!isMember());
   showNest();
   showBills();
+  showQuote();
   showPhotos();
   if(document.activeElement!==$('familyName'))$('familyName').value=data.name;
   const names=[...new Set([...(view?.people||[]),'Family'])],chosenName=$('eventSource').value;
@@ -98,7 +99,7 @@ async function exchange(){
       again=false;
       const batch=outbox.slice(0,200);
       const answer=batch.length?await send(batch):await request('/api/state?rev='+(view?.rev??''));
-      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest,bills:answer.bills,photos:answer.photos};keep();show()}
+      if(answer){view={rev:answer.rev,me:answer.me,people:answer.people,shared:answer.shared,calendar:answer.calendar,nest:answer.nest,bills:answer.bills,quote:answer.quote,photos:answer.photos};keep();show()}
       if(offline){offline=false;calendarKey=''}
       await followCalendar().catch(calendarFailed);
     }while(again||outbox.length);
@@ -274,6 +275,43 @@ dueHtml=task=>{
   const track=isMember()&&/^https:\/\//.test(parcel.url)?'<a href="'+esc(parcel.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Track '+esc(task.text)+'">'+(parcel.kind==='label'?'Receipt':'Track')+'</a>':'';
   return state||track?'<small class="due'+(!task.done&&task.due===today?' now':'')+'">'+esc(state)+(state&&track?' · ':'')+track+'</small>':'';
 };
+
+/* ---- Main quote ---- */
+
+/* The family's own quote takes the verse's place everywhere, also on a device that hides Scripture. */
+const showVerse=renderVerse;
+renderVerse=now=>{
+  const quote=view?.quote;
+  $('dashboardVerse').setAttribute('aria-label',quote?'Family quote':'Daily Scripture');
+  document.body.classList.toggle('own-quote',!!quote);
+  document.body.classList.toggle('long-quote',(quote?.text.length||0)>130);
+  if(!quote)return showVerse(now);
+  $('dashboardVerse').hidden=$('ambientVerse').hidden=false;
+  $('verseLabel').textContent='Our quote';
+  $('verseText').textContent=$('ambientVerseText').textContent=quote.text;
+  $('verseRef').textContent=$('ambientVerseRef').textContent=quote.author;
+};
+
+const quoteCard=document.createElement('div');
+quoteCard.className='card';
+quoteCard.id='quoteCard';
+quoteCard.innerHTML='<h2>Main quote</h2><p class="muted">Shown on every phone and TV in place of the Bible verse.</p><form id="quoteForm"><div class="field"><label for="quoteText">Quote</label><textarea id="quoteText" rows="4" maxlength="280" required></textarea></div><div class="field"><label for="quoteAuthor">Who said it (optional)</label><input id="quoteAuthor" maxlength="80" autocomplete="off"></div><div class="quick"><button class="primary">Show this quote</button><button class="subtle" type="button" id="quoteClear">Back to Bible verses</button></div></form><p class="muted dim" id="quoteMail"></p>';
+document.querySelector('#settingsScreen .settings-grid').append(quoteCard);
+let quoteShown;
+function showQuote(){
+  const quote=view?.quote,bills=view?.bills,key=JSON.stringify(quote||null);
+  /* Only a real change refills the form, so syncing never wipes what someone is typing. */
+  if(key!==quoteShown){quoteShown=key;$('quoteText').value=quote?.text||'';$('quoteAuthor').value=quote?.author||''}
+  $('quoteClear').hidden=!quote;
+  const ready=bills&&!bills.needsReconnect;
+  $('quoteMail').innerHTML=ready?'Or email <a href="mailto:'+esc(bills.email)+'?subject=Family%20quote">'+esc(bills.email)+'</a> with the subject <b>Family quote</b>. Put the quote in the message, and the name on the last line after a dash. Send <b>off</b> to bring the verses back. Send it from the address you sign in with.':'To change it by email too, connect Gmail under “Bills and packages from email”.';
+  renderVerse(new Date());
+}
+$('quoteForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  act('/api/quote',{text:$('quoteText').value,author:$('quoteAuthor').value},'Quote updated');
+});
+$('quoteClear').onclick=()=>act('/api/quote',{text:''},'Bible verses are back');
 
 /* ---- Our photos ---- */
 

@@ -20,6 +20,7 @@ export const newHousehold = () => ({
   sessions: [],
   calendar: null,
   mail: null,
+  quote: null,
   photos: [],
   applied: [],
 });

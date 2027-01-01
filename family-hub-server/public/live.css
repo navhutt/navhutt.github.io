@@ -5,10 +5,20 @@
 #devicesCard h3{margin:20px 0 8px}
 #pairCode{text-transform:uppercase;letter-spacing:.12em}
 #signOut{margin-top:20px}
-#homeCard [hidden],#billCard [hidden]{display:none}
+#homeCard [hidden],#billCard [hidden],#quoteCard [hidden]{display:none}
 /* A paired TV can tick things off, but not add, remove or rename. The server enforces the same rule. */
-.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName,#homeCard,#photoCard,#billCard,.set-due,.smart-home-link){display:none!important}
+.hub-display :is(#taskForm,#taskForm2,#shopForm,#mealForm,#addEvent,.remove,[data-log],#connect,#disconnect,#signIn,#saveName,#homeCard,#photoCard,#billCard,#quoteCard,.set-due,.smart-home-link){display:none!important}
 .hub-display #familyName,.hub-display [data-cal]{pointer-events:none;opacity:.6}
+
+/* The family's own quote keeps its line breaks in Art view. Long ones get smaller type. */
+#quoteText{width:100%;font:inherit;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--control-bg,var(--paper));color:var(--ink)}
+#quoteMail{margin-top:14px;overflow-wrap:anywhere}
+.own-quote .ambient-verse blockquote{white-space:pre-line}
+.own-quote :is(.verse-panel,.ambient-verse) :is(blockquote,cite){overflow-wrap:anywhere}
+.own-quote cite:empty{display:none}
+.long-quote .verse-panel blockquote{font-size:17px}
+.long-quote.tv .verse-panel blockquote{font-size:calc(17*var(--u))}
+.long-quote .ambient-verse blockquote{font-size:clamp(19px,1.8vw,36px)}
 
 /* Our photos: a theme made of the household's own pictures. live.js sets --photo. */
 html[data-theme="photos"]{color-scheme:dark;--bg:#1b2430;--paper:rgba(20,28,40,.84);--panel:rgba(52,66,86,.5);--event-bg:#33435a;--today-bg:rgba(112,44,104,.72);--control-bg:rgba(30,40,56,.94);--ink:#f7f8fb;--muted:#c3cedb;--line:#5c6d84;--green:#ff9ede;--mint:#4c3553;--theme-accent:#ff9ede;--shadow:0 10px 28px #0a0f1855;--scene-position:center 38%;--landscape:var(--photo,linear-gradient(160deg,#31496b,#1b2430))}

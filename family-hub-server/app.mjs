@@ -7,6 +7,7 @@ import { ReconnectError } from './google.mjs';
 import { Nest, readProjectId } from './nest.mjs';
 import { PHOTO_BODY_LIMIT, Photos } from './photos.mjs';
 import { connectErrorPage, signInPage, tvPage } from './pages.mjs';
+import { Quotes } from './quotes.mjs';
 import { fingerprint, randomToken } from './secrets.mjs';
 import { applyChanges, sharedView } from './state.mjs';
 
@@ -74,6 +75,7 @@ export async function createApp({ config, household, google, photoStorage, now =
   const { files, page, homePage } = await loadFiles(config.appDir);
   const nest = new Nest({ household, sealer: config.sealer, google, now, log, createAdapter });
   const bills = new Bills({ household, sealer: config.sealer, google, timeZone: config.timeZone, now, log });
+  const quotes = new Quotes({ household, sealer: config.sealer, google, members: config.members, now, log });
   const photos = new Photos(household, photoStorage);
   const limiter = new RateLimiter(now);
   const pairings = new Map();
@@ -177,6 +179,7 @@ export async function createApp({ config, household, google, photoStorage, now =
         needsReconnect: value.calendar.needsReconnect === true,
       },
       bills: value.mail ? { email: value.mail.email, needsReconnect: value.mail.needsReconnect === true } : null,
+      quote: value.quote?.text ? { text: value.quote.text, author: value.quote.author } : null,
       photos: value.photos || [],
       nest: Boolean(value.nest),
     };
@@ -355,6 +358,7 @@ export async function createApp({ config, household, google, photoStorage, now =
     async '/api/state'(session, url) {
       const value = await household.read();
       bills.checkSoon(value.mail);
+      quotes.checkSoon(value.mail);
       return url.searchParams.get('rev') === String(value.rev) ? null : describe(value, session);
     },
     async '/api/calendars'() {
@@ -429,6 +433,10 @@ export async function createApp({ config, household, google, photoStorage, now =
       memberOnly(session);
       await bills.disconnect();
       return { ok: true };
+    },
+    async '/api/quote'(session, input) {
+      memberOnly(session);
+      return quotes.set(input);
     },
     async '/api/home/thermostat'(session, input) {
       memberOnly(session);
